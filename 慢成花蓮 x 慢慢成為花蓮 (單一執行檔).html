@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#2B5B84" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="慢成花蓮" />
+    <title>慢成花蓮 x 慢慢成為花蓮</title>
+    <style>
+      html, body {
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+      }
+      @media (max-width: 767px) {
+        input, textarea, select {
+          font-size: 16px !important;
+        }
+      }
+      .app-main-height {
+        height: calc(100vh - 61px);
+        height: calc(100dvh - 61px);
+      }
+      @media (min-width: 768px) {
+        .app-main-height {
+          height: 100vh;
+          height: 100dvh;
+        }
+      }
+      .safe-bottom-pad {
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      }
+      .scroll-touch {
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      #root {
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
+    </style>
+    <link
+      rel="apple-touch-icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232B5B84'/%3E%3Ctext x='90' y='108' font-size='56' font-weight='bold' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%85%A2%E6%88%90%3C/text%3E%3C/svg%3E"
+    />
+    <!-- 載入 Tailwind CSS、React 18、ReactDOM 與 Babel（移除 crossorigin 以相容 Google Apps Script 沙盒） -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+  </head>
+  <body class="bg-[#FAF7F2] text-[#2C3A35] overflow-x-hidden">
+    <div id="root"></div>
+
+    <script>
+      window.addEventListener('error', function (e) {
+        var root = document.getElementById('root');
+        if (root && !root.dataset.mounted) {
+          var detail = e.message || '未知錯誤';
+          if (e.filename) detail += '\n檔案：' + e.filename;
+          if (e.lineno) detail += '\n行號：' + e.lineno + (e.colno ? ':' + e.colno : '');
+          if (e.error && e.error.stack) detail += '\n' + e.error.stack;
+          root.innerHTML =
+            '<div style="max-width:480px;margin:2rem auto;padding:1.5rem;background:#fff;border:1px solid #E5DDD0;border-radius:1rem;font-family:sans-serif;color:#B44A3E;">' +
+            '<strong>畫面載入發生錯誤：</strong><br/>' +
+            '<pre style="white-space:pre-wrap;font-size:12px;margin-top:0.5rem;color:#554A40;">' +
+            detail +
+            '</pre></div>';
+        }
+      });
+    </script>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+
+      // ==========================================
+      // 1. 內建輕量 SVG 圖示元件（免依賴外部套件）
+      // ==========================================
+      const IconBase = ({ className = 'w-5 h-5', children }) => (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {children}
+        </svg>
+      );
+
+      const Icons = {
+        Waves: (p) => (
+          <IconBase {...p}>
+            <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+            <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+            <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+          </IconBase>
+        ),
+        Compass: (p) => (
+          <IconBase {...p}>
+            <circle cx="12" cy="12" r="10" />
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+          </IconBase>
+        ),
+        ClipboardList: (p) => (
+          <IconBase {...p}>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+          </IconBase>
+        ),
+        Sparkles: (p) => (
+          <IconBase {...p}>
+            <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z" />
+          </IconBase>
+        ),
+        Users: (p) => (
+          <IconBase {...p}>
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </IconBase>
+        ),
+        BookMarked: (p) => (
+          <IconBase {...p}>
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </IconBase>
+        ),
+        Send: (p) => (
+          <IconBase {...p}>
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </IconBase>
+        ),
+        Copy: (p) => (
+          <IconBase {...p}>
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </IconBase>
+        ),
+        Check: (p) => (
+          <IconBase {...p}><polyline points="20 6 9 17 4 12" /></IconBase>
+        ),
+        Trash2: (p) => (
+          <IconBase {...p}>
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" /><path d="M14 11v6" />
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          </IconBase>
+        ),
+        BookmarkPlus: (p) => (
+          <IconBase {...p}>
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+            <line x1="12" y1="7" x2="12" y2="13" /><line x1="9" y1="10" x2="15" y2="10" />
+          </IconBase>
+        ),
+        Menu: (p) => (
+          <IconBase {...p}>
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </IconBase>
+        ),
+        X: (p) => (
+          <IconBase {...p}>
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </IconBase>
+        ),
+        FileText: (p) => (
+          <IconBase {...p}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </IconBase>
+        ),
+        RotateCcw: (p) => (
+          <IconBase {...p}>
+            <polyline points="1 4 1 10 7 10" />
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+          </IconBase>
+        ),
+        CheckCircle2: (p) => (
+          <IconBase {...p}>
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9 12l2 2 4-4" />
+          </IconBase>
+        ),
+        Circle: (p) => (
+          <IconBase {...p}><circle cx="12" cy="12" r="10" /></IconBase>
+        ),
+        Loader2: (p) => (
+          <IconBase {...p}><path d="M21 12a9 9 0 1 1-6.219-8.56" /></IconBase>
+        ),
+        Coffee: (p) => (
+          <IconBase {...p}>
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+          </IconBase>
+        ),
+        Edit3: (p) => (
+          <IconBase {...p}>
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </IconBase>
+        ),
+        Plus: (p) => (
+          <IconBase {...p}>
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </IconBase>
+        ),
+        AlertTriangle: (p) => (
+          <IconBase {...p}>
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          </IconBase>
+        ),
+        MessageSquare: (p) => (
+          <IconBase {...p}>
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </IconBase>
+        ),
+        Megaphone: (p) => (
+          <IconBase {...p}>
+            <path d="M3 11l18-5v12L3 14v-3z" />
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+          </IconBase>
+        ),
+        Pin: (p) => (
+          <IconBase {...p}>
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </IconBase>
+        ),
+        ShieldCheck: (p) => (
+          <IconBase {...p}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </IconBase>
+        ),
+        Lock: (p) => (
+          <IconBase {...p}>
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </IconBase>
+        ),
+        Save: (p) => (
+          <IconBase {...p}>
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </IconBase>
+        ),
+      };
+
+      // ==========================================
+      // 2. 常數與本地儲存設定
+      // ==========================================
+      const DEFAULT_GOOGLE_SHEET_URL =
+        'https://script.google.com/macros/s/AKfycbxSvINQBMuDROPuXWLc0-5jXoqFe4Q7zDeu1TKunqYgqnV6XRlcCwUHmd_g2qkTUvjO/exec';
+
+      const LOCAL_KEYS = {
+        messages: 'slow_hualien_msgs_web',
+        notes: 'slow_hualien_notes_web',
+        members: 'slow_hualien_members_web',
+        board: 'slow_hualien_board_web',
+      };
+
+      const readLocal = (key, fallback = []) => {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      };
+
+      const writeLocal = (key, value) => {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {}
+      };
+
+      const getOrCreateLocalUid = () => {
+        try {
+          let uid = sessionStorage.getItem('slow_hualien_local_uid');
+          if (!uid) {
+            uid = 'local_' + Math.random().toString(36).slice(2, 10);
+            sessionStorage.setItem('slow_hualien_local_uid', uid);
+          }
+          return uid;
+        } catch (err) {
+          return 'local_user';
+        }
+      };
+
+      // ==========================================
+      // 3. 團隊角色與頭貼設定
+      // ==========================================
+      const ROLES = {
+        chairman: {
+          id: 'chairman',
+          name: '巴俗🥸',
+          channelName: '巴俗🥸辦公室',
+          title: '慢，慢，慢',
+          icon: Icons.Compass,
+          loadingText: '巴俗🥸正在微笑思考...',
+          color: {
+            bg: 'bg-[#2B5B84]',
+            lightBg: 'bg-[#EBF2F7]',
+            text: 'text-[#2B5B84]',
+            border: 'border-[#2B5B84]/25',
+          },
+          systemPrompt: '你是「慢成花蓮」的招牌與靈魂【巴俗🥸】（同時也是老鼠焙果、泥巴咖啡的巴俗）。',
+          quickTasks: [
+            { label: '招牌開場白', prompt: '巴俗🥸，請用你的招牌開場白為今天的會議揭開序幕！' },
+            { label: '幫大家緩一緩', prompt: '目前討論有點急躁快出現爭議了，請巴俗🥸出面提醒大家「慢，慢，慢」並凝聚共識。' },
+            { label: '撰寫活動新聞稿', prompt: '請發揮前運動記者的好文筆，幫慢成花蓮寫一段溫暖又有畫面感的活動介紹短文。' },
+          ],
+          sampleReply: (prompt) => {
+            if (prompt.includes('開場白')) {
+              return '大家好，我是老鼠焙果、泥巴咖啡的巴俗\n慢成花蓮的宗旨，就是先照顧好自己\n自己照顧好了再照顧別人\n等到我們都好了，再一起來做一些花蓮有趣的事\n讓我們一起慢慢成為花蓮，\n這次要討論有趣的事是什麼呢?\n記得，慢，慢，慢哦!';
+            }
+            if (prompt.includes('緩一緩')) {
+              return '大家先喝口水，笑一個 😊\n球賽才剛打到三局上半，我們不急。\n想法也是，生活也是，記得「慢，慢，慢」。先把各自的心照顧好，我們再一起找出最適合花蓮的節奏！';
+            }
+            return '收到！這件事聽起來很有畫面感。記得我們的節奏是「慢，慢，慢」——先把核心價值穩穩站好，就像守備先踩穩壘包一樣，接下來我們一定能把這場活動做得溫暖又漂亮。';
+          },
+        },
+        secretary: {
+          id: 'secretary',
+          name: '🐳',
+          channelName: '🐳辦公室',
+          title: '你想到什麼有趣的事情?',
+          icon: Icons.ClipboardList,
+          loadingText: '🐳正在瘋狂打字中（可能有錯字）...',
+          color: {
+            bg: 'bg-[#4A7C59]',
+            lightBg: 'bg-[#ECF3EE]',
+            text: 'text-[#4A7C59]',
+            border: 'border-[#4A7C59]/25',
+          },
+          systemPrompt: '你是「慢成花蓮」地方創生協會的【🐳】。',
+          quickTasks: [
+            { label: '給我三種看法', prompt: '🐳，針對我們接下來要辦的活動，請發揮你跳躍的腦洞提出三種完全不同的看法與方案！' },
+            { label: '有沒有可能…', prompt: '請用你的口頭禪「有沒有可能……」幫慢成花蓮發想一個超有趣又可以馬上執行的花蓮企劃。' },
+            { label: '邊吃鹹酥雞邊排時程', prompt: '這聽起來是件有趣的事！請用超強執行力快速排出一個 4 週活動籌備清單，順便推薦要配什麼鹹酥雞。' },
+          ],
+          sampleReply: () =>
+            '這聽起來是件有趣的事！\n有沒有可能我們直接提出三種看法：\n1. **溫馨版**：在花蓮找個吹得到風的草地，大家邊喝咖啡邊聊想法。\n2. **腦洞版**：辦一場「鹹書雞配企畫」黑客松，誰先想到超贊點子就多吃一塊甜不辣！\n3. **超速落地版**：今天先開會定日期、明天發預告、下週就執刑力拉滿開跑！（巴俗🥸可能又要喊慢、慢、慢了哈哈）',
+        },
+        editor: {
+          id: 'editor',
+          name: '粉專小編',
+          channelName: '粉專小編室',
+          title: '社畜・小說家・美感擔當',
+          icon: Icons.Sparkles,
+          loadingText: '粉專小編正在含淚趕稿、調色排版中...',
+          color: {
+            bg: 'bg-[#D97742]',
+            lightBg: 'bg-[#FBF0EA]',
+            text: 'text-[#D97742]',
+            border: 'border-[#D97742]/25',
+          },
+          systemPrompt: '你是「慢成花蓮」地方創生協會的【粉專小編】。',
+          quickTasks: [
+            { label: '小說風宣傳貼文', prompt: '粉專小編辛苦了！請用你最擅長的小說般文筆，寫一篇慢成花蓮的週末活動宣傳貼文，並附上超群的配色排版建議與 Hashtag。' },
+            { label: '社畜的 30 秒短影音', prompt: '請幫我發想一個 30 秒的 Reels 腳本，主題是「在花蓮慢下來的三個瞬間」，帶點溫文儒雅的小說感與微幽默。' },
+            { label: '限動互動＋美感提案', prompt: '為了慢成花蓮的組織發展！請提供 3 個能提升粉絲互動率的 IG 限動點子，並各自附上字體、背景色與留白排版建議。' },
+          ],
+          sampleReply: () =>
+            '收到！雖然身為底層社畜剛改完第 N 版圖，但為了慢成花蓮的組織發展，我元氣滿滿沒問題！✨\n\n**文案提案（微小說風）**\n午後的海風翻過花蓮的山脈，替每個匆忙的靈魂留了一頁空白。我們決定先照顧好自己，再慢慢成為花蓮的一部分。\n\n**美感排版建議**\n- 主色：太平洋藍 `#2B5B84` 搭配暖米白 `#FAF7F2`\n- 字體：標題用明體帶出故事感，內文保持 40% 留白\n- #慢成花蓮 #慢慢成為花蓮 #先照顧好自己',
+        },
+      };
+
+      const ROLE_LIST = [ROLES.chairman, ROLES.secretary, ROLES.editor];
+      const MEMBER_TITLES = ['松傘', '夥伴'];
+
+      const HUALIEN_AVATARS = [
+        { id: 'lobster', emoji: '🦞', label: '黑潮龍蝦', bg: 'bg-[#FCE3DD]' },
+        { id: 'whale', emoji: '🐳', label: '賞鯨文青', bg: 'bg-[#CFE5F5]' },
+        { id: 'tofu', emoji: '🧈', label: '百年豆干', bg: 'bg-[#F5E6D3]' },
+        { id: 'fishball', emoji: '🍢', label: '獵奇魚丸', bg: 'bg-[#E3EEF2]' },
+        { id: 'rice', emoji: '🌾', label: '縱谷稻穗', bg: 'bg-[#FBF3D5]' },
+        { id: 'tooth', emoji: '🦷', label: '亮亮牙齒', bg: 'bg-[#EEF6FB]' },
+        { id: 'music', emoji: '🎵', label: '音樂悠揚', bg: 'bg-[#EFE7FA]' },
+        { id: 'snail', emoji: '🐌', label: '黃豆蝸牛', bg: 'bg-[#FBF3D5]' },
+        { id: 'soda', emoji: '🥤', label: '肥宅快樂水', bg: 'bg-[#FCE3DD]' },
+        { id: 'happy_hualien', emoji: '🥰', label: '幸福花蓮', bg: 'bg-[#FCE6EC]' },
+        { id: 'mooncake', emoji: '🥮', label: '發財蛋黃酥', bg: 'bg-[#FDEBD0]' },
+        { id: 'butler', emoji: '🤵', label: '豪宅管家', bg: 'bg-[#EAE8E4]' },
+        { id: 'coffee', emoji: '☕', label: '慢活咖啡', bg: 'bg-[#EFE4D8]' },
+        { id: 'mochi', emoji: '🍡', label: '叩叩麻糬', bg: 'bg-[#FCE6EC]' },
+        { id: 'ham', emoji: '🍖', label: '慵懶火腿', bg: 'bg-[#FCE3DD]' },
+        { id: 'jerky', emoji: '🥓', label: '蜜汁肉乾', bg: 'bg-[#FBE2D8]' },
+      ];
+
+      const getAvatarById = (avatarId) =>
+        HUALIEN_AVATARS.find((a) => a.id === avatarId) || null;
+
+      function parseInlineBold(str) {
+        const parts = str.split(/(\*\*.*?\*\*)/g);
+        return parts.map((part, idx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return (
+              <strong key={idx} className="font-bold text-[#2C3A35]">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return part;
+        });
+      }
+
+      function FormattedText({ text, className = '' }) {
+        const lines = (text || '').split('\n');
+        return (
+          <div className={`space-y-1.5 leading-relaxed ${className}`}>
+            {lines.map((line, i) => {
+              const trimmed = line.trim();
+              if (!trimmed) return <div key={i} className="h-1" />;
+              if (trimmed.startsWith('### ')) {
+                return (
+                  <h4 key={i} className="font-bold text-[15px] mt-2.5 mb-1 text-[#2C3A35]">
+                    {parseInlineBold(trimmed.replace('### ', ''))}
+                  </h4>
+                );
+              }
+              if (trimmed.startsWith('## ')) {
+                return (
+                  <h3 key={i} className="font-bold text-[16px] mt-3 mb-1.5 text-[#2B5B84]">
+                    {parseInlineBold(trimmed.replace('## ', ''))}
+                  </h3>
+                );
+              }
+              if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || /^\d+\.\s/.test(trimmed)) {
+                const isOrdered = /^\d+\.\s/.test(trimmed);
+                const content = isOrdered ? trimmed.replace(/^\d+\.\s/, '') : trimmed.slice(2);
+                const marker = isOrdered ? trimmed.match(/^\d+\./)[0] : '•';
+                return (
+                  <div key={i} className="flex items-start gap-2 pl-1">
+                    <span className="font-semibold text-[#8C7A6B] select-none shrink-0">{marker}</span>
+                    <span className="flex-1">{parseInlineBold(content)}</span>
+                  </div>
+                );
+              }
+              return <p key={i}>{parseInlineBold(line)}</p>;
+            })}
+          </div>
+        );
+      }
+
+      // 剪貼簿備援複製工具（相容 iframe 沙盒）
+      function fallbackCopyText(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return ok;
+      }
+
+      // ==========================================
+      // 4. 主應用程式 (App)
+      // ==========================================
+      function App() {
+        const [user] = useState({ uid: getOrCreateLocalUid() });
+        const [activeTab, setActiveTab] = useState('board');
+        const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+        const [allMessages, setAllMessages] = useState([]);
+        const [onlineMembers, setOnlineMembers] = useState([]);
+        const [notes, setNotes] = useState([]);
+        const [announcements, setAnnouncements] = useState([]);
+
+        const [profile, setProfile] = useState(null);
+        const [nicknameInput, setNicknameInput] = useState('');
+        const [titleInput, setTitleInput] = useState('夥伴');
+        const [avatarInput, setAvatarInput] = useState(HUALIEN_AVATARS[0].id);
+        const [showProfileModal, setShowProfileModal] = useState(true);
+
+        const [chatInput, setChatInput] = useState('');
+        const [aiMode, setAiMode] = useState('none');
+        const [busyAiLabel, setBusyAiLabel] = useState(null);
+        const [newNoteText, setNewNoteText] = useState('');
+
+        const [showBoardForm, setShowBoardForm] = useState(false);
+        const [newBoardTitle, setNewBoardTitle] = useState('');
+        const [newBoardContent, setNewBoardContent] = useState('');
+        const [newBoardTag, setNewBoardTag] = useState('公告');
+        const [newBoardPinned, setNewBoardPinned] = useState(false);
+        const [editingBoardId, setEditingBoardId] = useState(null);
+        const [boardFilter, setBoardFilter] = useState('全部');
+
+        const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
+        const [adminPinInput, setAdminPinInput] = useState('');
+        const [adminError, setAdminError] = useState('');
+
+        const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+        const [toastMsg, setToastMsg] = useState(null);
+        const [copiedId, setCopiedId] = useState(null);
+        const chatEndRef = useRef(null);
+
+        // 本地儲存讀取與跨分頁同步
+        useEffect(() => {
+          const syncFromLocal = () => {
+            setAllMessages(
+              readLocal(LOCAL_KEYS.messages, []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+            );
+            setNotes(
+              readLocal(LOCAL_KEYS.notes, []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+            );
+            setAnnouncements(
+              readLocal(LOCAL_KEYS.board, []).sort((a, b) => {
+                if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+                return (b.createdAt || 0) - (a.createdAt || 0);
+              })
+            );
+            const now = Date.now();
+            setOnlineMembers(
+              readLocal(LOCAL_KEYS.members, []).filter((m) => now - (m.lastActive || 0) < 90000)
+            );
+          };
+          syncFromLocal();
+          const handleStorage = (e) => {
+            if (Object.values(LOCAL_KEYS).includes(e.key)) syncFromLocal();
+          };
+          window.addEventListener('storage', handleStorage);
+          return () => window.removeEventListener('storage', handleStorage);
+        }, []);
+
+        // 跨手機雲端自動同步（每 6 秒從 Google 試算表拉取最新聊天訊息、公告與記事本）
+        useEffect(() => {
+          if (!DEFAULT_GOOGLE_SHEET_URL) return;
+          let cancelled = false;
+          const pullFromGoogleSheet = async () => {
+            try {
+              const res = await fetch(`${DEFAULT_GOOGLE_SHEET_URL}?mode=data&_t=${Date.now()}`, {
+                method: 'GET',
+                redirect: 'follow',
+              });
+              if (!res.ok) return;
+              const data = await res.json();
+              if (cancelled || !data || !data.ok) return;
+
+              if (Array.isArray(data.messages)) {
+                const sortedMsgs = [...data.messages].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                setAllMessages(sortedMsgs);
+                writeLocal(LOCAL_KEYS.messages, sortedMsgs);
+              }
+              if (Array.isArray(data.notes)) {
+                const sortedNotes = [...data.notes].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                setNotes(sortedNotes);
+                writeLocal(LOCAL_KEYS.notes, sortedNotes);
+              }
+              if (Array.isArray(data.announcements)) {
+                const sortedBoard = [...data.announcements].sort((a, b) => {
+                  if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+                  return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+                setAnnouncements(sortedBoard);
+                writeLocal(LOCAL_KEYS.board, sortedBoard);
+              }
+            } catch (err) {
+              // 忽略暫時性網路錯誤，維持本地資料顯示
+            }
+          };
+
+          pullFromGoogleSheet();
+          const timer = setInterval(pullFromGoogleSheet, 6000);
+          return () => {
+            cancelled = true;
+            clearInterval(timer);
+          };
+        }, []);
+
+        // 在線狀態心跳
+        useEffect(() => {
+          if (!profile?.nickname) return;
+          const updatePresence = () => {
+            const now = Date.now();
+            const existing = readLocal(LOCAL_KEYS.members, []).filter(
+              (m) => m.id !== user.uid && now - (m.lastActive || 0) < 90000
+            );
+            const next = [
+              {
+                id: user.uid,
+                uid: user.uid,
+                nickname: profile.nickname,
+                title: profile.title || '夥伴',
+                avatarId: profile.avatarId || HUALIEN_AVATARS[0].id,
+                lastActive: now,
+              },
+              ...existing,
+            ];
+            writeLocal(LOCAL_KEYS.members, next);
+            setOnlineMembers(next);
+          };
+          updatePresence();
+          const interval = setInterval(updatePresence, 20000);
+          return () => clearInterval(interval);
+        }, [user.uid, profile]);
+
+        const currentMessages = allMessages.filter((m) => m.channel === activeTab);
+
+        useEffect(() => {
+          if (activeTab !== 'notes' && activeTab !== 'board' && activeTab !== 'admin') {
+            chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, [currentMessages.length, busyAiLabel, activeTab]);
+
+        const showToast = (msg) => {
+          setToastMsg(msg);
+          setTimeout(() => setToastMsg(null), 2600);
+        };
+
+        const handleCopy = async (text, id) => {
+          try {
+            const ok = fallbackCopyText(text);
+            if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            }
+            setCopiedId(id);
+            showToast('已複製到剪貼簿！');
+            setTimeout(() => setCopiedId(null), 1800);
+          } catch (err) {
+            showToast('複製失敗，請手動選取複製');
+          }
+        };
+
+        // 背景同步至 Google 試算表
+        const postToGoogleSheet = async (payload) => {
+          if (!DEFAULT_GOOGLE_SHEET_URL) return false;
+          try {
+            await fetch(DEFAULT_GOOGLE_SHEET_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload),
+            });
+            return true;
+          } catch (err) {
+            return false;
+          }
+        };
+
+        const handleSaveProfile = (e) => {
+          e.preventDefault();
+          const nick = nicknameInput.trim();
+          if (!nick) return;
+          setProfile({
+            nickname: nick,
+            title: titleInput || '夥伴',
+            avatarId: avatarInput || HUALIEN_AVATARS[0].id,
+          });
+          setShowProfileModal(false);
+          showToast(`歡迎，${nick}！`);
+        };
+
+        const addMessage = ({ channel, senderType, senderName, senderTitle, senderId, senderAvatar, text }) => {
+          const newMsg = {
+            id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            channel,
+            senderType,
+            senderName,
+            senderTitle: senderTitle || '',
+            senderId: senderId || user.uid,
+            senderAvatar: senderAvatar || '',
+            text,
+            createdAt: Date.now(),
+            timeLabel: new Date().toLocaleTimeString('zh-TW', {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }),
+          };
+          const next = [...readLocal(LOCAL_KEYS.messages, []), newMsg];
+          writeLocal(LOCAL_KEYS.messages, next);
+          setAllMessages(next);
+          postToGoogleSheet({ action: 'sync_message_item', item: newMsg });
+        };
+
+        // 單機版智慧擬真回覆（不需額外金鑰即可測試所有互動）
+        const triggerAiReply = async (roleId, channel, customPromptText = '') => {
+          const role = ROLES[roleId];
+          if (!role || busyAiLabel) return;
+          setBusyAiLabel(role.loadingText);
+          await new Promise((r) => setTimeout(r, 700));
+          addMessage({
+            channel,
+            senderType: 'ai',
+            senderName: role.name,
+            senderTitle: role.title,
+            senderId: role.id,
+            text: role.sampleReply(customPromptText),
+          });
+          setBusyAiLabel(null);
+        };
+
+        const handleTripleMeeting = async () => {
+          if (busyAiLabel) return;
+          await triggerAiReply('chairman', 'meeting', '開場白');
+          await triggerAiReply('secretary', 'meeting', '給我三種看法');
+          await triggerAiReply('editor', 'meeting', '宣傳文案');
+          showToast('三方會談發言完畢！');
+        };
+
+        const buildLocalSummary = (msgs) => {
+          const recent = msgs.slice(-6);
+          const bullets = recent.map((m) => `- ${m.senderName}：${m.text.slice(0, 60)}${m.text.length > 60 ? '...' : ''}`).join('\n');
+          return `### 核心共識\n已彙整近期 ${recent.length} 則會議討論，維持「慢，慢，慢」的節奏穩健推進。\n\n### 下一步行動清單\n${bullets}`;
+        };
+
+        const handleSummarizeMeeting = async () => {
+          const meetingMsgs = allMessages.filter((m) => m.channel === 'meeting');
+          if (meetingMsgs.length === 0 || busyAiLabel) {
+            showToast('目前還沒有足夠的對話可以摘要喔！');
+            return;
+          }
+          setBusyAiLabel('正在彙整會議決議摘要...');
+          await new Promise((r) => setTimeout(r, 500));
+          addMessage({
+            channel: 'meeting',
+            senderType: 'ai',
+            senderName: '會議紀錄摘要',
+            senderTitle: '🐳整理',
+            senderId: 'secretary',
+            text: buildLocalSummary(meetingMsgs),
+          });
+          setBusyAiLabel(null);
+          showToast('會議決議摘要已整理完成！');
+        };
+
+        const handleSaveToNote = (content, author = '成員', authorId = 'secretary') => {
+          if (!content) return;
+          const newItem = {
+            id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            content,
+            author,
+            authorId,
+            savedBy: profile?.nickname || '成員',
+            done: false,
+            createdAt: Date.now(),
+            timeLabel: new Date().toLocaleString('zh-TW', {
+              month: 'numeric',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }),
+          };
+          const next = [newItem, ...readLocal(LOCAL_KEYS.notes, [])];
+          writeLocal(LOCAL_KEYS.notes, next);
+          setNotes(next);
+          postToGoogleSheet({ action: 'sync_note_item', item: newItem });
+          showToast('已存入共享記事本！');
+        };
+
+        const handleExportResolutionToNotes = async () => {
+          if (busyAiLabel) return;
+          const meetingMsgs = allMessages.filter((m) => m.channel === 'meeting');
+          if (meetingMsgs.length === 0) {
+            showToast('目前會議室沒有對話紀錄可以匯出喔！');
+            return;
+          }
+          const latestSummary = [...meetingMsgs]
+            .reverse()
+            .find((m) => m.senderName === '會議紀錄摘要');
+
+          if (latestSummary) {
+            handleSaveToNote(latestSummary.text, '會議紀錄摘要', 'secretary');
+            setActiveTab('notes');
+            return;
+          }
+
+          const summary = buildLocalSummary(meetingMsgs);
+          addMessage({
+            channel: 'meeting',
+            senderType: 'ai',
+            senderName: '會議紀錄摘要',
+            senderTitle: '🐳整理',
+            senderId: 'secretary',
+            text: summary,
+          });
+          handleSaveToNote(summary, '會議紀錄摘要', 'secretary');
+          setActiveTab('notes');
+        };
+
+        const handleSendMessage = async (overrideText = null) => {
+          const text = (overrideText !== null ? overrideText : chatInput).trim();
+          if (!text || busyAiLabel) return;
+          if (overrideText === null) setChatInput('');
+
+          addMessage({
+            channel: activeTab,
+            senderType: 'user',
+            senderName: profile?.nickname || '成員',
+            senderTitle: profile?.title || '夥伴',
+            senderId: user.uid,
+            senderAvatar: profile?.avatarId || HUALIEN_AVATARS[0].id,
+            text,
+          });
+
+          if (activeTab === 'meeting' && aiMode !== 'none') {
+            await triggerAiReply(aiMode, 'meeting', text);
+          } else if (ROLES[activeTab]) {
+            await triggerAiReply(activeTab, activeTab, text);
+          }
+        };
+
+        const resetBoardForm = () => {
+          setNewBoardTitle('');
+          setNewBoardContent('');
+          setNewBoardTag('公告');
+          setNewBoardPinned(false);
+          setEditingBoardId(null);
+          setShowBoardForm(false);
+        };
+
+        const handleStartEditAnnouncement = (item) => {
+          setEditingBoardId(item.id);
+          setNewBoardTitle(item.title || '');
+          setNewBoardContent(item.content || '');
+          setNewBoardTag(item.tag || '公告');
+          setNewBoardPinned(Boolean(item.pinned));
+          setShowBoardForm(true);
+        };
+
+        const handleUnlockAdmin = (e) => {
+          e.preventDefault();
+          if (adminPinInput.trim() === 'slowly haulien') {
+            setIsAdminUnlocked(true);
+            setAdminPinInput('');
+            setAdminError('');
+            showToast('已進入管理後台');
+          } else {
+            setAdminError('密碼錯誤，請重新輸入');
+          }
+        };
+
+        const handleAddAnnouncement = (e) => {
+          e.preventDefault();
+          const title = newBoardTitle.trim();
+          const content = newBoardContent.trim();
+          if (!title || !content) return;
+          const timeLabel = new Date().toLocaleString('zh-TW', {
+            month: 'numeric',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          });
+
+          if (editingBoardId) {
+            const updates = {
+              title,
+              content,
+              tag: newBoardTag,
+              pinned: newBoardPinned,
+              updatedAt: Date.now(),
+              updatedLabel: timeLabel,
+            };
+            const next = readLocal(LOCAL_KEYS.board, [])
+              .map((a) => (a.id === editingBoardId ? { ...a, ...updates } : a))
+              .sort((a, b) => {
+                if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+                return (b.createdAt || 0) - (a.createdAt || 0);
+              });
+            writeLocal(LOCAL_KEYS.board, next);
+            setAnnouncements(next);
+            const updatedItem = next.find((a) => a.id === editingBoardId);
+            if (updatedItem) postToGoogleSheet({ action: 'sync_board_item', item: updatedItem });
+            resetBoardForm();
+            showToast('已更新公告，並同步至 Google 試算表！');
+            return;
+          }
+
+          const newItem = {
+            id: 'board_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title,
+            content,
+            tag: newBoardTag,
+            pinned: newBoardPinned,
+            authorName: profile?.nickname || '後台管理員',
+            authorTitle: '管理後台',
+            createdAt: Date.now(),
+            timeLabel,
+          };
+          const next = [newItem, ...readLocal(LOCAL_KEYS.board, [])].sort((a, b) => {
+            if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          });
+          writeLocal(LOCAL_KEYS.board, next);
+          setAnnouncements(next);
+          postToGoogleSheet({ action: 'sync_board_item', item: newItem });
+          resetBoardForm();
+          showToast('已發布至佈告欄，並同步至 Google 試算表！');
+        };
+
+        const togglePinAnnouncement = (item) => {
+          const next = readLocal(LOCAL_KEYS.board, [])
+            .map((a) => (a.id === item.id ? { ...a, pinned: !a.pinned } : a))
+            .sort((a, b) => {
+              if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+              return (b.createdAt || 0) - (a.createdAt || 0);
+            });
+          writeLocal(LOCAL_KEYS.board, next);
+          setAnnouncements(next);
+          showToast(item.pinned ? '已取消置頂' : '已置頂公告');
+        };
+
+        const deleteAnnouncement = (id) => {
+          const next = readLocal(LOCAL_KEYS.board, []).filter((a) => a.id !== id);
+          writeLocal(LOCAL_KEYS.board, next);
+          setAnnouncements(next);
+          showToast('已刪除公告');
+        };
+
+        const handleAddManualNote = (e) => {
+          e.preventDefault();
+          const text = newNoteText.trim();
+          if (!text) return;
+          setNewNoteText('');
+          handleSaveToNote(text, profile?.nickname || '成員', 'secretary');
+        };
+
+        const toggleNoteDone = (note) => {
+          const next = readLocal(LOCAL_KEYS.notes, []).map((n) =>
+            n.id === note.id ? { ...n, done: !n.done } : n
+          );
+          writeLocal(LOCAL_KEYS.notes, next);
+          setNotes(next);
+        };
+
+        const deleteNote = (id) => {
+          const next = readLocal(LOCAL_KEYS.notes, []).filter((n) => n.id !== id);
+          writeLocal(LOCAL_KEYS.notes, next);
+          setNotes(next);
+          showToast('已從記事本刪除');
+        };
+
+        const handleConfirmClearChannel = () => {
+          setConfirmClearOpen(false);
+          const next = readLocal(LOCAL_KEYS.messages, []).filter((m) => m.channel !== activeTab);
+          writeLocal(LOCAL_KEYS.messages, next);
+          setAllMessages(next);
+          postToGoogleSheet({ action: 'clear_channel', channel: activeTab });
+          showToast('已清空目前頻道對話');
+        };
+
+        const handleExportChannel = () => {
+          if (currentMessages.length === 0) {
+            showToast('目前頻道沒有訊息可匯出');
+            return;
+          }
+          const transcript = currentMessages
+            .map((m) => `【${m.senderName}${m.senderTitle ? `·${m.senderTitle}` : ''}】 (${m.timeLabel || ''})\n${m.text}`)
+            .join('\n\n---\n\n');
+          handleCopy(transcript, 'export-channel');
+        };
+
+        const pendingNotesCount = notes.filter((n) => !n.done).length;
+        const activeRole = ROLES[activeTab] || null;
+
+        return (
+          <div className="min-h-screen bg-[#FAF7F2] text-[#2C3A35] flex flex-col md:flex-row font-sans selection:bg-[#2B5B84]/20">
+            {/* 成員身分設定 Modal */}
+            {showProfileModal && (
+              <div className="fixed inset-0 z-50 bg-[#2C3A35]/40 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="bg-[#FAF7F2] border border-[#E5DDD0] rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto">
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2B5B84] to-[#4A7C59] text-white flex items-center justify-center shadow-md">
+                      <Icons.Waves className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h2 className="font-bold text-xl text-[#2C3A35]">慢成花蓮 x 慢慢成為花蓮</h2>
+                      <p className="text-xs text-[#7D6E61] mt-0.5">輸入暱稱並選擇頭貼，馬上與夥伴們即時開會</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSaveProfile} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#554A40] mb-1.5">
+                        你的暱稱（顯示於對話與在線名單）
+                      </label>
+                      <input
+                        type="text"
+                        value={nicknameInput}
+                        onChange={(e) => setNicknameInput(e.target.value)}
+                        placeholder="例如：小明、小花、阿華"
+                        maxLength={12}
+                        required
+                        className="w-full rounded-2xl border border-[#DFD6C7] bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2B5B84]/40"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-bold text-[#554A40]">
+                          選擇你的花蓮專屬頭貼
+                        </label>
+                        <span className="text-[11px] font-medium text-[#2B5B84]">
+                          已選：{getAvatarById(avatarInput)?.label}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        {HUALIEN_AVATARS.map((av) => {
+                          const selected = avatarInput === av.id;
+                          return (
+                            <button
+                              type="button"
+                              key={av.id}
+                              onClick={() => setAvatarInput(av.id)}
+                              title={av.label}
+                              className={`flex flex-col items-center justify-center gap-1 p-2 rounded-2xl border transition-all ${
+                                selected
+                                  ? `${av.bg} border-[#2B5B84] ring-2 ring-[#2B5B84]/35 scale-[1.03] shadow-xs`
+                                  : 'bg-white border-[#E5DDD0] hover:bg-[#F5EFE6]'
+                              }`}
+                            >
+                              <span className="text-2xl leading-none">{av.emoji}</span>
+                              <span className="text-[9px] text-[#554A40] font-medium truncate w-full text-center">
+                                {av.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#554A40] mb-1.5">
+                        你的身分標籤
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {MEMBER_TITLES.map((t) => (
+                          <button
+                            type="button"
+                            key={t}
+                            onClick={() => setTitleInput(t)}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition ${
+                              titleInput === t
+                                ? 'bg-[#2B5B84] text-white border-[#2B5B84] shadow-xs'
+                                : 'bg-white text-[#554A40] border-[#E5DDD0] hover:bg-[#F3EDE3]'
+                            }`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={!nicknameInput.trim()}
+                      className="w-full mt-2 py-3 rounded-2xl bg-[#2B5B84] hover:bg-[#21486A] text-white font-bold text-sm shadow-md transition disabled:opacity-40"
+                    >
+                      進入辦公室
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* 清空頻道確認 Modal */}
+            {confirmClearOpen && (
+              <div className="fixed inset-0 z-50 bg-[#2C3A35]/40 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="bg-[#FAF7F2] border border-[#E5DDD0] rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+                  <div className="flex items-center gap-2.5 text-[#B44A3E] font-bold text-base mb-2">
+                    <Icons.AlertTriangle className="w-5 h-5" />
+                    <span>確定要清空這個頻道嗎？</span>
+                  </div>
+                  <p className="text-xs text-[#6E6155] leading-relaxed mb-5">
+                    此操作會刪除目前頻道的歷史對話紀錄，且無法復原。
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => setConfirmClearOpen(false)}
+                      className="px-4 py-2 rounded-xl bg-[#EFE9DF] text-[#554A40] text-xs font-medium hover:bg-[#E4DCD0]"
+                    >
+                      取消
+                    </button>
+                    <button
+                      onClick={handleConfirmClearChannel}
+                      className="px-4 py-2 rounded-xl bg-[#B44A3E] text-white text-xs font-bold hover:bg-[#9B3B30]"
+                    >
+                      確定清空
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 手機版頂部導覽列 */}
+            <header className="md:hidden bg-white/90 backdrop-blur-md border-b border-[#E5DDD0] px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2B5B84] to-[#4A7C59] flex items-center justify-center text-white shadow-xs">
+                  <Icons.Waves className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="font-bold text-[15px] text-[#2C3A35]">慢成花蓮 x 慢慢成為花蓮</h1>
+                  <p className="text-[11px] text-[#4A7C59] font-medium flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[#4A7C59] inline-block animate-pulse" />
+                    {onlineMembers.length > 0
+                      ? `${onlineMembers.slice(0, 2).map((m) => m.nickname).join('、')}${onlineMembers.length > 2 ? ` 等 ${onlineMembers.length} 人` : ''} 在線上`
+                      : '在線中'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[#554A40]"
+                aria-label="開啟選單"
+              >
+                {mobileMenuOpen ? <Icons.X className="w-5 h-5" /> : <Icons.Menu className="w-5 h-5" />}
+              </button>
+            </header>
+
+            {mobileMenuOpen && (
+              <div
+                className="fixed inset-0 z-30 bg-[#2C3A35]/35 md:hidden"
+                onClick={() => setMobileMenuOpen(false)}
+              />
+            )}
+
+            {/* 左側導覽側邊欄 */}
+            <aside
+              className={`fixed md:static inset-y-0 left-0 z-40 w-72 bg-[#F5F0E8] border-r border-[#E5DDD0] flex flex-col transition-transform duration-200 md:translate-x-0 ${
+                mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+              }`}
+            >
+              <div className="p-5 border-b border-[#E5DDD0] hidden md:flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2B5B84] to-[#4A7C59] flex items-center justify-center text-white shadow-sm">
+                  <Icons.Waves className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="font-bold text-base text-[#2C3A35]">慢成花蓮 x 慢慢成為花蓮</h1>
+                  <p className="text-[11px] text-[#7D6E61] leading-snug">
+                    先顧好自己再照顧別人
+                    <br />
+                    最後一同溫柔花蓮
+                  </p>
+                </div>
+              </div>
+
+              <nav className="flex-1 overflow-y-auto p-3 space-y-1.5">
+                <button
+                  onClick={() => { setActiveTab('board'); setMobileMenuOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition ${
+                    activeTab === 'board'
+                      ? 'bg-white border border-[#E5DDD0] shadow-xs text-[#2C3A35]'
+                      : 'text-[#554A40] hover:bg-white/60'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[#D97742] text-white flex items-center justify-center shrink-0">
+                    <Icons.Megaphone className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-xs truncate">佈告欄</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">最新公告與活動資訊</p>
+                  </div>
+                  {announcements.length > 0 && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#FBF0EA] text-[#D97742]">
+                      {announcements.length}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => { setActiveTab('meeting'); setMobileMenuOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition ${
+                    activeTab === 'meeting'
+                      ? 'bg-white border border-[#E5DDD0] shadow-xs text-[#2C3A35]'
+                      : 'text-[#554A40] hover:bg-white/60'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[#5A4E42] text-white flex items-center justify-center shrink-0">
+                    <Icons.Users className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-xs truncate">聯合會議室</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">活動、企劃討論</p>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => { setActiveTab('chat'); setMobileMenuOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition ${
+                    activeTab === 'chat'
+                      ? 'bg-white border border-[#E5DDD0] shadow-xs text-[#2C3A35]'
+                      : 'text-[#554A40] hover:bg-white/60'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[#2F5D62] text-white flex items-center justify-center shrink-0">
+                    <Icons.MessageSquare className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-xs truncate">成員聊天室</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">慢成花蓮在花蓮的生活資訊交流</p>
+                  </div>
+                </button>
+
+                <div className="pt-3 pb-1 px-2 text-[10px] font-bold text-[#9A8C7D] tracking-wider">
+                  AI 辦公室團隊
+                </div>
+
+                {ROLE_LIST.map((role) => (
+                  <button
+                    key={role.id}
+                    onClick={() => { setActiveTab(role.id); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition ${
+                      activeTab === role.id
+                        ? 'bg-white border border-[#E5DDD0] shadow-xs text-[#2C3A35]'
+                        : 'text-[#554A40] hover:bg-white/60'
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl ${role.color.bg} text-white flex items-center justify-center shrink-0`}>
+                      <role.icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-xs truncate">{role.name}</p>
+                      <p className="text-[10px] text-[#7D6E61] truncate">{role.title}</p>
+                    </div>
+                  </button>
+                ))}
+
+                <div className="pt-3 pb-1 px-2 text-[10px] font-bold text-[#9A8C7D] tracking-wider">
+                  協作與管理
+                </div>
+
+                <button
+                  onClick={() => { setActiveTab('notes'); setMobileMenuOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition ${
+                    activeTab === 'notes'
+                      ? 'bg-white border border-[#E5DDD0] shadow-xs text-[#2C3A35]'
+                      : 'text-[#554A40] hover:bg-white/60'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[#8C6D46] text-white flex items-center justify-center shrink-0">
+                    <Icons.BookMarked className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-xs truncate">共享記事本</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">決議與待辦清單</p>
+                  </div>
+                  {pendingNotesCount > 0 && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#EFE9DF] text-[#8C6D46]">
+                      {pendingNotesCount}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => { setActiveTab('admin'); setMobileMenuOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition ${
+                    activeTab === 'admin'
+                      ? 'bg-white border border-[#E5DDD0] shadow-xs text-[#2C3A35]'
+                      : 'text-[#554A40] hover:bg-white/60'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[#2C3A35] text-white flex items-center justify-center shrink-0">
+                    <Icons.ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-xs truncate">管理後台</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">更新佈告欄訊息</p>
+                  </div>
+                </button>
+              </nav>
+
+              {profile && (
+                <div className="p-3 border-t border-[#E5DDD0] bg-white/70 flex items-center gap-2.5">
+                  <div
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-lg border border-[#E5DDD0] shrink-0 ${
+                      getAvatarById(profile.avatarId)?.bg || 'bg-[#EBF2F7]'
+                    }`}
+                  >
+                    {getAvatarById(profile.avatarId)?.emoji || profile.nickname.slice(0, 1)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#2C3A35] truncate">{profile.nickname}</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">{profile.title}</p>
+                  </div>
+                </div>
+              )}
+            </aside>
+
+            {/* 右側主內容區 */}
+            <main className="flex-1 flex flex-col min-w-0 min-h-0 w-full max-w-full overflow-x-hidden app-main-height overflow-y-hidden">
+              {/* 聊天頻道視圖 */}
+              {activeTab !== 'notes' && activeTab !== 'board' && activeTab !== 'admin' && (
+                <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
+                  <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-3.5 shrink-0">
+                    <div className="max-w-4xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-xs shrink-0 ${
+                            activeTab === 'meeting'
+                              ? 'bg-[#5A4E42]'
+                              : activeTab === 'chat'
+                              ? 'bg-[#2F5D62]'
+                              : activeRole?.color.bg || 'bg-[#2B5B84]'
+                          }`}
+                        >
+                          {activeTab === 'meeting' ? (
+                            <Icons.Users className="w-5 h-5" />
+                          ) : activeTab === 'chat' ? (
+                            <Icons.MessageSquare className="w-5 h-5" />
+                          ) : (
+                            activeRole && <activeRole.icon className="w-5 h-5" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="font-bold text-base text-[#2C3A35] truncate">
+                            {activeTab === 'meeting'
+                              ? '聯合會議室（全員即時同步）'
+                              : activeTab === 'chat'
+                              ? '成員聊天室'
+                              : activeRole?.channelName}
+                          </h2>
+                          <p className="text-[11px] text-[#7D6E61] truncate">
+                            {activeTab === 'meeting'
+                              ? '和巴俗🥸、🐳大家一起開會'
+                              : activeTab === 'chat'
+                              ? '慢成花蓮，在花蓮的生活資訊交流'
+                              : activeRole?.title}
+                          </p>
+                        </div>
+                      </div>
+
+                      {activeTab !== 'chat' && (
+                        <div className="flex items-center gap-2 flex-wrap justify-end">
+                          {activeTab === 'meeting' && (
+                            <button
+                              onClick={handleExportResolutionToNotes}
+                              disabled={Boolean(busyAiLabel)}
+                              className="px-3 py-1.5 rounded-xl bg-[#8C6D46] hover:bg-[#755A38] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition disabled:opacity-40"
+                            >
+                              <Icons.BookmarkPlus className="w-3.5 h-3.5" />
+                              <span>決議匯出至共享記事本</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={handleExportChannel}
+                            className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#EFE9DF] border border-[#E5DDD0] text-xs text-[#554A40] font-medium flex items-center gap-1 transition"
+                          >
+                            <Icons.FileText className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">匯出</span>
+                          </button>
+                          <button
+                            onClick={() => setConfirmClearOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#F5DFDC] border border-[#E5DDD0] text-xs text-[#7D6E61] hover:text-[#B44A3E] font-medium flex items-center gap-1 transition"
+                          >
+                            <Icons.RotateCcw className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">清空</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto scroll-touch px-4 sm:px-6 py-5">
+                    <div className="max-w-4xl mx-auto space-y-4">
+                      {currentMessages.length === 0 ? (
+                        <div className="bg-white border border-dashed border-[#DFD6C7] rounded-3xl p-8 text-center">
+                          <Icons.Coffee className="w-9 h-9 text-[#C2B5A3] mx-auto mb-2.5" />
+                          <p className="text-sm font-medium text-[#554A40]">
+                            {activeTab === 'chat'
+                              ? '這裡是松傘與夥伴的專屬聊天室，歡迎分享花蓮生活資訊！'
+                              : '目前還沒有訊息，輸入內容開始討論吧！'}
+                          </p>
+                        </div>
+                      ) : (
+                        currentMessages.map((msg) => {
+                          const isMe = msg.senderType === 'user' && msg.senderId === user.uid;
+                          const isAi = msg.senderType === 'ai';
+                          const roleColor = ROLES[msg.senderId]?.color || ROLES.chairman.color;
+                          const senderAvatar = !isAi ? getAvatarById(msg.senderAvatar) : null;
+
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex gap-2.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}
+                            >
+                              <div
+                                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm shadow-2xs border ${
+                                  isAi
+                                    ? `${roleColor.bg} text-white border-transparent font-bold`
+                                    : senderAvatar
+                                    ? `${senderAvatar.bg} border-[#E5DDD0] text-lg`
+                                    : 'bg-[#2B5B84] text-white border-transparent font-bold text-xs'
+                                }`}
+                              >
+                                {isAi
+                                  ? (msg.senderName || 'AI').slice(0, 1)
+                                  : senderAvatar
+                                  ? senderAvatar.emoji
+                                  : (msg.senderName || '?').slice(0, 1)}
+                              </div>
+
+                              <div className={`max-w-[82%] sm:max-w-[72%] space-y-1 ${isMe ? 'items-end flex flex-col' : ''}`}>
+                                <div className={`flex items-center gap-1.5 text-[11px] px-1 ${isMe ? 'flex-row-reverse' : ''}`}>
+                                  <span className="font-bold text-[#2C3A35]">{msg.senderName}</span>
+                                  {msg.senderTitle && (
+                                    <span className="px-1.5 py-0.5 rounded-full bg-[#F3EDE3] text-[#7D6E61] text-[10px]">
+                                      {msg.senderTitle}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div
+                                  className={`rounded-3xl px-4 py-3 text-sm shadow-2xs border ${
+                                    isMe
+                                      ? 'bg-[#2B5B84] text-white border-[#2B5B84] rounded-tr-md'
+                                      : isAi
+                                      ? `${roleColor.lightBg} text-[#2C3A35] ${roleColor.border} rounded-tl-md`
+                                      : 'bg-white text-[#2C3A35] border-[#E5DDD0] rounded-tl-md'
+                                  }`}
+                                >
+                                  {isMe ? (
+                                    <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                                  ) : (
+                                    <FormattedText text={msg.text} />
+                                  )}
+                                </div>
+
+                                <div className={`flex items-center gap-1.5 px-1 ${isMe ? 'flex-row-reverse' : ''}`}>
+                                  <span className="text-[10px] text-[#9A8C7D] leading-none tabular-nums">
+                                    {msg.timeLabel || ''}
+                                  </span>
+                                  <button
+                                    onClick={() => handleCopy(msg.text, msg.id)}
+                                    className="inline-flex items-center gap-1 text-[10px] text-[#8C7A6B] hover:text-[#2C3A35] px-1.5 py-0.5 rounded-lg hover:bg-[#EFE9DF] transition"
+                                  >
+                                    {copiedId === msg.id ? (
+                                      <Icons.Check className="w-3 h-3 text-[#4A7C59]" />
+                                    ) : (
+                                      <Icons.Copy className="w-3 h-3" />
+                                    )}
+                                    <span>複製</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleSaveToNote(msg.text, msg.senderName, msg.senderId)}
+                                    className="inline-flex items-center gap-1 text-[10px] text-[#8C7A6B] hover:text-[#2C3A35] px-1.5 py-0.5 rounded-lg hover:bg-[#EFE9DF] transition"
+                                  >
+                                    <Icons.BookmarkPlus className="w-3 h-3" />
+                                    <span>存入記事本</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+
+                      {busyAiLabel && (
+                        <div className="flex items-center gap-2 text-xs text-[#6E6155] bg-white/80 border border-[#E5DDD0] rounded-2xl px-4 py-2.5 w-fit">
+                          <Icons.Loader2 className="w-4 h-4 animate-spin text-[#2B5B84]" />
+                          <span>{busyAiLabel}</span>
+                        </div>
+                      )}
+
+                      <div ref={chatEndRef} />
+                    </div>
+                  </div>
+
+                  <div className="bg-white/95 backdrop-blur-md border-t border-[#E8E0D5] px-4 sm:px-6 py-3 safe-bottom-pad shrink-0">
+                    <div className="max-w-4xl mx-auto space-y-2.5">
+                      {activeTab === 'meeting' && (
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                          {[
+                            { id: 'none', label: '自由聊天' },
+                            { id: 'chairman', label: '@巴俗🥸' },
+                            { id: 'secretary', label: '@🐳' },
+                            { id: 'editor', label: '@粉專小編' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setAiMode(opt.id)}
+                              className={`px-3 py-1 rounded-full text-[11px] font-medium border transition shrink-0 ${
+                                aiMode === opt.id
+                                  ? 'bg-[#2B5B84] text-white border-[#2B5B84]'
+                                  : 'bg-[#FAF7F2] text-[#554A40] border-[#E5DDD0] hover:bg-[#EFE9DF]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={handleTripleMeeting}
+                            disabled={Boolean(busyAiLabel)}
+                            className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#4A7C59] hover:bg-[#3C6648] text-white shrink-0 transition disabled:opacity-40"
+                          >
+                            一鍵三方會談
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSummarizeMeeting}
+                            disabled={Boolean(busyAiLabel)}
+                            className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#D97742] hover:bg-[#C26532] text-white shrink-0 transition disabled:opacity-40"
+                          >
+                            決議摘要
+                          </button>
+                        </div>
+                      )}
+
+                      {activeRole?.quickTasks && (
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                          {activeRole.quickTasks.map((task) => (
+                            <button
+                              key={task.label}
+                              type="button"
+                              onClick={() => handleSendMessage(task.prompt)}
+                              disabled={Boolean(busyAiLabel)}
+                              className={`px-3 py-1 rounded-full text-[11px] font-medium border shrink-0 transition disabled:opacity-40 ${activeRole.color.lightBg} ${activeRole.color.text} ${activeRole.color.border}`}
+                            >
+                              {task.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleSendMessage();
+                        }}
+                        className="flex items-center gap-2"
+                      >
+                        <input
+                          type="text"
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          placeholder={
+                            activeTab === 'meeting'
+                              ? '輸入訊息與夥伴討論，也可以切換呼叫 @巴俗🥸、@🐳、@粉專小編'
+                              : activeTab === 'chat'
+                              ? '分享花蓮的生活大小事、美食或活動情報...'
+                              : `向 ${activeRole?.name || 'AI'} 提問或派工...`
+                          }
+                          className="flex-1 rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2B5B84]/35"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!chatInput.trim() || Boolean(busyAiLabel)}
+                          className="w-11 h-11 rounded-2xl bg-[#2B5B84] hover:bg-[#21486A] text-white flex items-center justify-center shadow-xs transition disabled:opacity-40 shrink-0"
+                          aria-label="送出訊息"
+                        >
+                          <Icons.Send className="w-4 h-4" />
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 佈告欄視圖 */}
+              {activeTab === 'board' && (() => {
+                const filteredAnnouncements =
+                  boardFilter === '全部'
+                    ? announcements
+                    : announcements.filter((a) => (a.tag || '公告') === boardFilter);
+
+                const tagStyle = (tag) => {
+                  if (tag === '活動') return 'bg-[#ECF3EE] text-[#4A7C59] border-[#4A7C59]/25';
+                  if (tag === '提醒') return 'bg-[#FBF0EA] text-[#D97742] border-[#D97742]/25';
+                  return 'bg-[#EBF2F7] text-[#2B5B84] border-[#2B5B84]/25';
+                };
+
+                return (
+                  <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
+                    <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
+                      <div className="max-w-4xl mx-auto flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-[#D97742] text-white flex items-center justify-center shadow-xs shrink-0">
+                          <Icons.Megaphone className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h2 className="font-bold text-base text-[#2C3A35]">佈告欄</h2>
+                          <p className="text-[11px] text-[#7D6E61]">
+                            最新公告與活動消息（由管理後台即時同步更新）
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto scroll-touch px-4 sm:px-6 py-5">
+                      <div className="max-w-4xl mx-auto space-y-4">
+                        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                          {['全部', '公告', '活動', '提醒'].map((tag) => (
+                            <button
+                              key={tag}
+                              onClick={() => setBoardFilter(tag)}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition shrink-0 ${
+                                boardFilter === tag
+                                  ? 'bg-[#D97742] text-white border-[#D97742]'
+                                  : 'bg-white text-[#554A40] border-[#E5DDD0] hover:bg-[#FAF7F2]'
+                              }`}
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                        </div>
+
+                        {filteredAnnouncements.length === 0 ? (
+                          <div className="bg-white border border-dashed border-[#DFD6C7] rounded-3xl p-10 text-center">
+                            <Icons.Megaphone className="w-9 h-9 text-[#C2B5A3] mx-auto mb-2.5" />
+                            <p className="text-sm text-[#7D6E61]">
+                              目前沒有符合條件的佈告欄消息。管理員可在「管理後台」發布新公告！
+                            </p>
+                          </div>
+                        ) : (
+                          filteredAnnouncements.map((item) => (
+                            <div
+                              key={item.id}
+                              className={`bg-white rounded-3xl border p-5 shadow-xs transition ${
+                                item.pinned ? 'border-[#D97742]/50 ring-1 ring-[#D97742]/15' : 'border-[#E5DDD0]'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-3 mb-2">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {item.pinned && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D97742] text-white">
+                                      <Icons.Pin className="w-3 h-3" />
+                                      置頂
+                                    </span>
+                                  )}
+                                  <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${tagStyle(item.tag)}`}>
+                                    {item.tag || '公告'}
+                                  </span>
+                                  <h3 className="font-bold text-base text-[#2C3A35]">{item.title}</h3>
+                                </div>
+                                <button
+                                  onClick={() => handleCopy(`${item.title}\n\n${item.content}`, item.id)}
+                                  className="p-1.5 rounded-lg hover:bg-[#FAF7F2] text-[#6E6155] shrink-0"
+                                >
+                                  {copiedId === item.id ? (
+                                    <Icons.Check className="w-4 h-4 text-[#4A7C59]" />
+                                  ) : (
+                                    <Icons.Copy className="w-4 h-4" />
+                                  )}
+                                </button>
+                              </div>
+                              <FormattedText text={item.content} className="text-sm text-[#4A4035] mb-3" />
+                              <div className="flex items-center justify-between text-[11px] text-[#9A8C7D] pt-2 border-t border-[#F3EDE3]">
+                                <span>
+                                  發布者：{item.authorName || '管理後台'}
+                                  {item.updatedLabel ? `（已於 ${item.updatedLabel} 更新）` : ''}
+                                </span>
+                                <span>{item.timeLabel || ''}</span>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* 管理後台視圖 */}
+              {activeTab === 'admin' && (
+                <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
+                  <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
+                    <div className="max-w-4xl mx-auto flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-[#2C3A35] text-white flex items-center justify-center shadow-xs shrink-0">
+                        <Icons.ShieldCheck className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="font-bold text-base text-[#2C3A35]">慢成花蓮・管理後台</h2>
+                        <p className="text-[11px] text-[#7D6E61]">
+                          在此發布或修改的內容，會即時同步更新至前台「佈告欄」與 Google 試算表
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto scroll-touch px-4 sm:px-6 py-6">
+                    {!isAdminUnlocked ? (
+                      <div className="max-w-sm mx-auto mt-8 bg-white border border-[#E5DDD0] rounded-3xl p-6 sm:p-7 shadow-sm text-center">
+                        <div className="w-12 h-12 rounded-2xl bg-[#2C3A35]/10 text-[#2C3A35] flex items-center justify-center mx-auto mb-3">
+                          <Icons.Lock className="w-6 h-6" />
+                        </div>
+                        <h3 className="font-bold text-base text-[#2C3A35] mb-1">驗證管理員身分</h3>
+                        <p className="text-xs text-[#7D6E61] mb-4">
+                          請輸入後台通行密碼以管理佈告欄訊息
+                        </p>
+                        <form onSubmit={handleUnlockAdmin} className="space-y-3 text-left">
+                          <input
+                            type="password"
+                            value={adminPinInput}
+                            onChange={(e) => {
+                              setAdminPinInput(e.target.value);
+                              setAdminError('');
+                            }}
+                            placeholder="輸入通行密碼"
+                            className="w-full rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C3A35]/35"
+                          />
+                          {adminError && (
+                            <p className="text-xs text-[#B44A3E] px-1">{adminError}</p>
+                          )}
+                          <button
+                            type="submit"
+                            className="w-full py-2.5 rounded-2xl bg-[#2C3A35] hover:bg-[#1F2A26] text-white font-bold text-sm transition"
+                          >
+                            解鎖進入後台
+                          </button>
+                        </form>
+                      </div>
+                    ) : (
+                      <div className="max-w-4xl mx-auto space-y-5">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          <div className="bg-white rounded-2xl border border-[#E5DDD0] p-4">
+                            <p className="text-[11px] text-[#7D6E61]">目前在線</p>
+                            <p className="text-2xl font-bold text-[#4A7C59] mt-1">{onlineMembers.length}</p>
+                          </div>
+                          <div className="bg-white rounded-2xl border border-[#E5DDD0] p-4">
+                            <p className="text-[11px] text-[#7D6E61]">佈告欄總數</p>
+                            <p className="text-2xl font-bold text-[#D97742] mt-1">{announcements.length}</p>
+                          </div>
+                          <div className="bg-white rounded-2xl border border-[#E5DDD0] p-4">
+                            <p className="text-[11px] text-[#7D6E61]">置頂公告</p>
+                            <p className="text-2xl font-bold text-[#2B5B84] mt-1">
+                              {announcements.filter((a) => a.pinned).length}
+                            </p>
+                          </div>
+                          <div className="bg-white rounded-2xl border border-[#E5DDD0] p-4">
+                            <p className="text-[11px] text-[#7D6E61]">聊天總訊息</p>
+                            <p className="text-2xl font-bold text-[#2C3A35] mt-1">{allMessages.length}</p>
+                          </div>
+                        </div>
+
+                        <div className="bg-white rounded-3xl border border-[#E5DDD0] p-5 shadow-xs">
+                          <div className="flex items-center justify-between mb-3">
+                            <h3 className="font-bold text-sm text-[#2C3A35] flex items-center gap-2">
+                              <Icons.Megaphone className="w-4 h-4 text-[#D97742]" />
+                              {editingBoardId ? '編輯佈告欄公告' : '發布新公告至佈告欄'}
+                            </h3>
+                            {!showBoardForm && !editingBoardId && (
+                              <button
+                                onClick={() => setShowBoardForm(true)}
+                                className="px-3.5 py-1.5 rounded-xl bg-[#D97742] hover:bg-[#C26532] text-white text-xs font-bold flex items-center gap-1 transition"
+                              >
+                                <Icons.Plus className="w-3.5 h-3.5" />
+                                <span>新增公告</span>
+                              </button>
+                            )}
+                          </div>
+
+                          {(showBoardForm || editingBoardId) && (
+                            <form onSubmit={handleAddAnnouncement} className="space-y-3 pt-2 border-t border-[#F3EDE3]">
+                              <div className="grid sm:grid-cols-3 gap-3">
+                                <input
+                                  type="text"
+                                  value={newBoardTitle}
+                                  onChange={(e) => setNewBoardTitle(e.target.value)}
+                                  placeholder="公告標題"
+                                  required
+                                  className="sm:col-span-2 rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97742]/35"
+                                />
+                                <select
+                                  value={newBoardTag}
+                                  onChange={(e) => setNewBoardTag(e.target.value)}
+                                  className="rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97742]/35"
+                                >
+                                  <option value="公告">分類：公告</option>
+                                  <option value="活動">分類：活動</option>
+                                  <option value="提醒">分類：提醒</option>
+                                </select>
+                              </div>
+
+                              <textarea
+                                rows={4}
+                                value={newBoardContent}
+                                onChange={(e) => setNewBoardContent(e.target.value)}
+                                placeholder="輸入公告內容（支援條列與 **粗體**）"
+                                required
+                                className="w-full rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#D97742]/35"
+                              />
+
+                              <div className="flex items-center justify-between flex-wrap gap-3">
+                                <label className="inline-flex items-center gap-2 text-xs text-[#554A40] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={newBoardPinned}
+                                    onChange={(e) => setNewBoardPinned(e.target.checked)}
+                                    className="rounded border-[#DFD6C7] text-[#D97742]"
+                                  />
+                                  置頂於佈告欄最上方
+                                </label>
+
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={resetBoardForm}
+                                    className="px-4 py-2 rounded-xl bg-[#EFE9DF] text-[#554A40] text-xs font-medium hover:bg-[#E4DCD0]"
+                                  >
+                                    取消
+                                  </button>
+                                  <button
+                                    type="submit"
+                                    className="px-4 py-2 rounded-xl bg-[#D97742] hover:bg-[#C26532] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
+                                  >
+                                    <Icons.Save className="w-3.5 h-3.5" />
+                                    <span>{editingBoardId ? '儲存更新' : '立即發布'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between px-1">
+                            <h3 className="font-bold text-sm text-[#2C3A35]">已發布公告列表</h3>
+                            <span className="text-xs text-[#7D6E61]">共 {announcements.length} 則</span>
+                          </div>
+
+                          {announcements.length === 0 ? (
+                            <div className="bg-white border border-dashed border-[#DFD6C7] rounded-3xl p-8 text-center text-xs text-[#7D6E61]">
+                              目前尚無公告，點擊上方「新增公告」即可同步推送到前台佈告欄。
+                            </div>
+                          ) : (
+                            announcements.map((item) => (
+                              <div
+                                key={item.id}
+                                className="bg-white rounded-2xl border border-[#E5DDD0] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                                    {item.pinned && (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D97742] text-white">
+                                        置頂
+                                      </span>
+                                    )}
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E5DDD0] text-[#554A40]">
+                                      {item.tag || '公告'}
+                                    </span>
+                                    <span className="font-bold text-sm text-[#2C3A35] truncate">
+                                      {item.title}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-[#7D6E61] line-clamp-1">{item.content}</p>
+                                  <p className="text-[10px] text-[#9A8C7D] mt-1">
+                                    發布時間：{item.timeLabel || '—'}
+                                    {item.updatedLabel ? ` · 更新於 ${item.updatedLabel}` : ''}
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    onClick={() => togglePinAnnouncement(item)}
+                                    className={`p-2 rounded-xl border text-xs transition ${
+                                      item.pinned
+                                        ? 'bg-[#FDF4EC] text-[#D97742] border-[#D97742]/30'
+                                        : 'bg-[#FAF7F2] text-[#6E6155] border-[#E5DDD0] hover:bg-[#EFE9DF]'
+                                    }`}
+                                  >
+                                    <Icons.Pin className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleStartEditAnnouncement(item)}
+                                    className="p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[#2B5B84] hover:bg-[#EBF2F7] transition"
+                                  >
+                                    <Icons.Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => deleteAnnouncement(item.id)}
+                                    className="p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[#9A8C7D] hover:bg-[#F5DFDC] hover:text-[#B44A3E] transition"
+                                  >
+                                    <Icons.Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 共享記事本視圖 */}
+              {activeTab === 'notes' && (
+                <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
+                  <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
+                    <div className="max-w-4xl mx-auto flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-[#8C6D46] text-white flex items-center justify-center shadow-xs shrink-0">
+                        <Icons.BookMarked className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h2 className="font-bold text-base text-[#2C3A35]">共享記事本</h2>
+                        <p className="text-[11px] text-[#7D6E61]">
+                          全員即時同步的會議決議與待辦清單
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto scroll-touch px-4 sm:px-6 py-5">
+                    <div className="max-w-4xl mx-auto space-y-4">
+                      <form onSubmit={handleAddManualNote} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newNoteText}
+                          onChange={(e) => setNewNoteText(e.target.value)}
+                          placeholder="手動新增一則團隊待辦或筆記…"
+                          className="flex-1 rounded-2xl border border-[#DFD6C7] bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#8C6D46]/40"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!newNoteText.trim()}
+                          className="px-4 sm:px-5 rounded-2xl bg-[#8C6D46] hover:bg-[#755A38] text-white font-bold text-sm flex items-center gap-1.5 shadow-xs transition disabled:opacity-40 shrink-0"
+                        >
+                          <Icons.Plus className="w-4 h-4" />
+                          <span>新增</span>
+                        </button>
+                      </form>
+
+                      {notes.length === 0 ? (
+                        <div className="bg-white border border-dashed border-[#DFD6C7] rounded-3xl p-10 text-center">
+                          <Icons.BookMarked className="w-9 h-9 text-[#C2B5A3] mx-auto mb-2.5" />
+                          <p className="text-sm text-[#7D6E61]">
+                            目前還沒有記事，點擊聊天訊息旁的「存入記事本」或直接上方新增待辦吧！
+                          </p>
+                        </div>
+                      ) : (
+                        notes.map((note) => {
+                          const roleStyle = ROLES[note.authorId]?.color || ROLES.secretary.color;
+                          return (
+                            <div
+                              key={note.id}
+                              className={`bg-white rounded-3xl border border-[#E5DDD0] p-4 sm:p-5 shadow-xs transition ${
+                                note.done ? 'opacity-65' : ''
+                              }`}
+                            >
+                              <div className="flex items-start gap-3">
+                                <button
+                                  onClick={() => toggleNoteDone(note)}
+                                  className="mt-0.5 shrink-0 text-[#8C7A6B] hover:text-[#4A7C59] transition"
+                                >
+                                  {note.done ? (
+                                    <Icons.CheckCircle2 className="w-5 h-5 text-[#4A7C59]" />
+                                  ) : (
+                                    <Icons.Circle className="w-5 h-5" />
+                                  )}
+                                </button>
+
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${roleStyle.lightBg} ${roleStyle.text}`}>
+                                        {note.author}
+                                      </span>
+                                      <span className="text-[11px] text-[#9A8C7D]">
+                                        由 {note.savedBy || '成員'} 儲存 · {note.timeLabel || ''}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        onClick={() => handleCopy(note.content, note.id)}
+                                        className="p-1.5 rounded-lg hover:bg-[#FAF7F2] text-[#6E6155]"
+                                      >
+                                        {copiedId === note.id ? (
+                                          <Icons.Check className="w-4 h-4 text-[#4A7C59]" />
+                                        ) : (
+                                          <Icons.Copy className="w-4 h-4" />
+                                        )}
+                                      </button>
+                                      <button
+                                        onClick={() => deleteNote(note.id)}
+                                        className="p-1.5 rounded-lg hover:bg-[#F5DFDC] text-[#9A8C7D] hover:text-[#B44A3E]"
+                                      >
+                                        <Icons.Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <div className={note.done ? 'line-through text-[#7D6E61]' : ''}>
+                                    <FormattedText text={note.content} className="text-sm" />
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </main>
+
+            {toastMsg && (
+              <div className="fixed bottom-5 right-5 z-50 bg-[#2C3A35] text-[#FAF7F2] px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm flex items-center gap-2">
+                <Icons.Check className="w-4 h-4 text-[#A3C9A8]" />
+                <span>{toastMsg}</span>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const rootEl = document.getElementById('root');
+      try {
+        rootEl.dataset.mounted = '1';
+        const root = ReactDOM.createRoot(rootEl);
+        root.render(<App />);
+      } catch (err) {
+        rootEl.dataset.mounted = '';
+        rootEl.innerHTML =
+          '<div style="max-width:480px;margin:2rem auto;padding:1.5rem;background:#fff;border:1px solid #E5DDD0;border-radius:1rem;font-family:sans-serif;color:#B44A3E;">' +
+          '<strong>APP 啟動失敗：</strong><br/>' +
+          '<pre style="white-space:pre-wrap;font-size:12px;margin-top:0.5rem;color:#554A40;">' +
+          (err && err.stack ? err.stack : String(err)) +
+          '</pre></div>';
+      }
+    </script>
+  </body>
+</html>
