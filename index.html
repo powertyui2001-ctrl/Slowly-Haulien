@@ -47,10 +47,13 @@
         overflow-x: hidden;
       }
     </style>
-    <link
-      rel="apple-touch-icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232B5B84'/%3E%3Ctext x='90' y='108' font-size='56' font-weight='bold' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%85%A2%E6%88%90%3C/text%3E%3C/svg%3E"
-    />
+    <!-- iOS 專用主畫面圖示 -->
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+    <!-- Android & 其他瀏覽器圖示 -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
     <!-- 載入 Tailwind CSS、React 18、ReactDOM 與 Babel（移除 crossorigin 以相容 Google Apps Script 沙盒） -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
