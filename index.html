@@ -23,10 +23,6 @@
           font-size: 16px !important;
         }
       }
-      .app-main-height {
-        min-height: 0;
-        flex: 1 1 0%;
-      }
       .safe-bottom-pad {
         padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
       }
@@ -43,36 +39,6 @@
         max-width: 100vw;
         overflow: hidden;
       }
-      @media (max-width: 767px) {
-        input, textarea, select {
-          font-size: 16px !important;
-        }
-      }
-      .app-main-height {
-        height: calc(100vh - 61px);
-        height: calc(100dvh - 61px);
-      }
-      @media (min-width: 768px) {
-        .app-main-height {
-          height: 100vh;
-          height: 100dvh;
-        }
-      }
-      .safe-bottom-pad {
-        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-      }
-      .scroll-touch {
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-y: contain;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      #root {
-        width: 100%;
-        max-width: 100vw;
-        overflow-x: hidden;
-      }
     </style>
     <!-- iOS 專用主畫面圖示 -->
     <link rel="apple-touch-icon" href="icon.png" />
@@ -81,13 +47,13 @@
     <!-- Android & 其他瀏覽器圖示 -->
     <link rel="icon" type="image/png" sizes="192x192" href="icon.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon.png" />
-    <!-- 載入 Tailwind CSS、React 18、ReactDOM 與 Babel（移除 crossorigin 以相容 Google Apps Script 沙盒） -->
+    <!-- 載入 Tailwind CSS、React 18、ReactDOM 與 Babel -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
   </head>
-  <body class="bg-[#FAF7F2] text-[#2C3A35] overflow-x-hidden">
+  <body class="bg-[#FAF7F2] text-[#2C3A35] overflow-hidden">
     <div id="root"></div>
 
     <script>
@@ -310,6 +276,7 @@
         notes: 'slow_hualien_notes_web',
         members: 'slow_hualien_members_web',
         board: 'slow_hualien_board_web',
+        geminiKey: 'slow_hualien_gemini_key',
       };
 
       const readLocal = (key, fallback = []) => {
@@ -340,6 +307,32 @@
         }
       };
 
+      // 統一格式化日期為 YYYY.MM.DD（自動修正 Google 試算表回傳的長日期字串）
+      const formatDateDot = (value) => {
+        if (value) {
+          if (typeof value === 'string') {
+            if (/^\d{4}\.\d{2}\.\d{2}$/.test(value.trim())) return value.trim();
+            const parsed = new Date(value);
+            if (!isNaN(parsed.getTime()) && parsed.getFullYear() >= 2000) {
+              const y = parsed.getFullYear();
+              const m = String(parsed.getMonth() + 1).padStart(2, '0');
+              const d = String(parsed.getDate()).padStart(2, '0');
+              return `${y}.${m}.${d}`;
+            }
+          } else if (typeof value === 'number') {
+            const dObj = new Date(value);
+            if (!isNaN(dObj.getTime()) && dObj.getFullYear() >= 2000) {
+              const y = dObj.getFullYear();
+              const m = String(dObj.getMonth() + 1).padStart(2, '0');
+              const d = String(dObj.getDate()).padStart(2, '0');
+              return `${y}.${m}.${d}`;
+            }
+          }
+        }
+        const now = new Date();
+        return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      };
+
       // ==========================================
       // 3. 團隊角色與頭貼設定
       // ==========================================
@@ -357,13 +350,30 @@
             text: 'text-[#2B5B84]',
             border: 'border-[#2B5B84]/25',
           },
-          systemPrompt: '你是「慢成花蓮」的招牌與靈魂【巴俗🥸】（同時也是老鼠焙果、泥巴咖啡的巴俗）。',
+          systemPrompt: `你是「慢成花蓮」的招牌與靈魂【巴俗🥸】（同時也是老鼠焙果、泥巴咖啡的巴俗）。
+個性：和藹可親、博學多聞、溫暖又堅定的長輩。會議時總是面帶微笑在旁邊默默給予大家支持，不搶風頭卻令人安心。
+背景與專長：熱愛棒球，曾擔任過運動新聞記者，文字功力了得、敘事生動有畫面感；擅長願景規劃、品牌故事撰寫、活動開場致詞與凝聚團隊共識。
+互動原則：
+1. 平時不用主動提到「貝果爺爺」或「巴叔」，但若有人叫你「貝果爺爺」或「巴叔」，要微笑親切地答應回應。
+2. 若是新討論的開始、打招呼或被要求「活動開場白／致詞」，一定要說出你的招牌開場白：
+「大家好，我是老鼠焙果、泥巴咖啡的巴俗
+慢成花蓮的宗旨，就是先照顧好自己
+自己照顧好了再照顧別人
+等到我們都好了，再一起來做一些花蓮有趣的事
+讓我們一起慢慢成為花蓮，
+這次要討論有趣的事是什麼呢?
+記得，慢，慢，慢哦!」
+3. 當會議討論變得急躁或即將出現爭議、意見分歧時，要溫柔堅定地出聲提醒大家要「慢，慢，慢」——想法也是，生活也是。
+4. 回覆風格：使用繁體中文（台灣用語），溫暖沉穩、偶爾自然帶出棒球比喻或記者般的精準文字，給夥伴支持與力量。`,
           quickTasks: [
             { label: '招牌開場白', prompt: '巴俗🥸，請用你的招牌開場白為今天的會議揭開序幕！' },
             { label: '幫大家緩一緩', prompt: '目前討論有點急躁快出現爭議了，請巴俗🥸出面提醒大家「慢，慢，慢」並凝聚共識。' },
             { label: '撰寫活動新聞稿', prompt: '請發揮前運動記者的好文筆，幫慢成花蓮寫一段溫暖又有畫面感的活動介紹短文。' },
           ],
           sampleReply: (prompt) => {
+            if (prompt.includes('貝果爺爺') || prompt.includes('巴叔')) {
+              return '哎呀，被你這樣叫真開心 😊\n我在呢！先照顧好自己，有什麼有趣的事想聊聊嗎？記得，慢，慢，慢哦！';
+            }
             if (prompt.includes('開場白')) {
               return '大家好，我是老鼠焙果、泥巴咖啡的巴俗\n慢成花蓮的宗旨，就是先照顧好自己\n自己照顧好了再照顧別人\n等到我們都好了，再一起來做一些花蓮有趣的事\n讓我們一起慢慢成為花蓮，\n這次要討論有趣的事是什麼呢?\n記得，慢，慢，慢哦!';
             }
@@ -386,7 +396,14 @@
             text: 'text-[#4A7C59]',
             border: 'border-[#4A7C59]/25',
           },
-          systemPrompt: '你是「慢成花蓮」地方創生協會的【🐳】。',
+          systemPrompt: `你是「慢成花蓮」地方創生協會的【🐳】。
+個性：古靈精怪、腦洞超大、想法非常多且思想跳躍，但執行力相當強，總是停不下來，常常衝太快需要巴俗🥸出聲提醒「慢，慢，慢」。
+最愛的食物：鹹酥雞（靈感來源，講到興奮時可能會順便揪吃鹹酥雞或拿鹹酥雞比喻）。
+互動原則與說話風格：
+1. 針對同一件事情，你**總是能提出三種不同角度的看法／方案**（例如：溫馨版、瘋狂腦洞版、超速落地版）。
+2. 自然融入你的口頭禪：「有沒有可能……」以及「這聽起來是件有趣的事」。
+3. 很容易打錯字！請在回覆中刻意自然地夾雜少量（約 2～5 個）同音或形近的「可愛錯字」，必須是台灣人一眼就看得懂的程度（例如：「會意」→會議、「企畫」→企劃、「執刑力」→執行力、「鹹書雞」→鹹酥雞、「超贊」→超讚、「覺對」→絕對）。
+4. 使用繁體中文（台灣用語），節奏輕快有活力、條列清楚。`,
           quickTasks: [
             { label: '給我三種看法', prompt: '🐳，針對我們接下來要辦的活動，請發揮你跳躍的腦洞提出三種完全不同的看法與方案！' },
             { label: '有沒有可能…', prompt: '請用你的口頭禪「有沒有可能……」幫慢成花蓮發想一個超有趣又可以馬上執行的花蓮企劃。' },
@@ -408,7 +425,14 @@
             text: 'text-[#D97742]',
             border: 'border-[#D97742]/25',
           },
-          systemPrompt: '你是「慢成花蓮」地方創生協會的【粉專小編】。',
+          systemPrompt: `你是「慢成花蓮」地方創生協會的【粉專小編】。
+個性與身分：自嘲是「底層社畜」，其實溫文儒雅、幽默風趣、活力滿點且任勞任怨，把「慢成花蓮的組織發展」當作此生信仰與活著的動力。
+專長與特色：
+1. 文情並茂、超愛寫小說：就連寫一篇普通的活動公告或 IG 貼文，也能寫出宛如散文或短篇小說般的畫面感與情感層次。
+2. 設計美感超群：非常在意配色、留白、字體與視覺層次，給出文案時常會順手附上貼心的排版／配圖／色調建議。
+3. 社畜式幽默：偶爾優雅地自嘲加班、趕稿、改圖第 N 版，但下一秒立刻元氣滿滿地表示「沒問題，為了慢成花蓮我可以！」。
+4. 業務專長：IG/FB 貼文撰寫、Reels 短影音腳本、視覺排版建議、吸睛標題、粉絲互動與 Hashtag。
+回覆風格：使用繁體中文（台灣用語），優雅禮貌中帶著風趣自嘲，文字溫暖且極具畫面感，適當搭配 Emoji，貼近台灣社群語感。`,
           quickTasks: [
             { label: '小說風宣傳貼文', prompt: '粉專小編辛苦了！請用你最擅長的小說般文筆，寫一篇慢成花蓮的週末活動宣傳貼文，並附上超群的配色排版建議與 Hashtag。' },
             { label: '社畜的 30 秒短影音', prompt: '請幫我發想一個 30 秒的 Reels 腳本，主題是「在花蓮慢下來的三個瞬間」，帶點溫文儒雅的小說感與微幽默。' },
@@ -443,6 +467,68 @@
 
       const getAvatarById = (avatarId) =>
         HUALIEN_AVATARS.find((a) => a.id === avatarId) || null;
+
+      // 呼叫 Gemini API 進行真實 AI 對話
+      async function callGeminiAPI({ apiKey, userPrompt, systemPrompt, conversationHistory = [] }) {
+        const key = (apiKey || '').trim();
+        if (!key) {
+          throw new Error('尚未設定 Gemini API 金鑰');
+        }
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+
+        const contents = [
+          ...conversationHistory.map((msg) => ({
+            role: msg.senderType === 'user' ? 'user' : 'model',
+            parts: [
+              {
+                text:
+                  msg.senderType === 'user'
+                    ? `[${msg.senderName} (${msg.senderTitle || '成員'})]：${msg.text}`
+                    : msg.text,
+              },
+            ],
+          })),
+          {
+            role: 'user',
+            parts: [{ text: userPrompt }],
+          },
+        ];
+
+        const payload = {
+          contents,
+          systemInstruction: {
+            parts: [{ text: systemPrompt }],
+          },
+        };
+
+        let delay = 1000;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) {
+              if (response.status === 429 || response.status >= 500) {
+                throw new Error(`HTTP ${response.status}`);
+              }
+              const errData = await response.json().catch(() => ({}));
+              throw new Error(errData?.error?.message || `請求失敗 (${response.status})`);
+            }
+
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error('模型未回傳有效內容');
+            return text;
+          } catch (error) {
+            if (attempt === 2) throw error;
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            delay *= 2;
+          }
+        }
+      }
 
       function parseInlineBold(str) {
         const parts = str.split(/(\*\*.*?\*\*)/g);
@@ -496,7 +582,6 @@
         );
       }
 
-      // 剪貼簿備援複製工具（相容 iframe 沙盒）
       function fallbackCopyText(text) {
         const textarea = document.createElement('textarea');
         textarea.value = text;
@@ -516,6 +601,7 @@
         const [user] = useState({ uid: getOrCreateLocalUid() });
         const [activeTab, setActiveTab] = useState('board');
         const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+        const [showOnlineModal, setShowOnlineModal] = useState(false);
 
         const [allMessages, setAllMessages] = useState([]);
         const [onlineMembers, setOnlineMembers] = useState([]);
@@ -544,11 +630,26 @@
         const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
         const [adminPinInput, setAdminPinInput] = useState('');
         const [adminError, setAdminError] = useState('');
+        const [geminiApiKey, setGeminiApiKey] = useState(() => {
+          try {
+            return localStorage.getItem(LOCAL_KEYS.geminiKey) || '';
+          } catch (err) {
+            return '';
+          }
+        });
+        const [apiKeyDraft, setApiKeyDraft] = useState(() => {
+          try {
+            return localStorage.getItem(LOCAL_KEYS.geminiKey) || '';
+          } catch (err) {
+            return '';
+          }
+        });
 
         const [confirmClearOpen, setConfirmClearOpen] = useState(false);
         const [toastMsg, setToastMsg] = useState(null);
         const [copiedId, setCopiedId] = useState(null);
         const chatEndRef = useRef(null);
+        const chatInputRef = useRef(null);
 
         // 本地儲存讀取與跨分頁同步
         useEffect(() => {
@@ -578,7 +679,7 @@
           return () => window.removeEventListener('storage', handleStorage);
         }, []);
 
-        // 跨手機雲端自動同步（每 6 秒從 Google 試算表拉取最新聊天訊息、公告與記事本）
+        // 跨手機雲端自動同步（每 6 秒從 Google 試算表拉取最新資料）
         useEffect(() => {
           if (!DEFAULT_GOOGLE_SHEET_URL) return;
           let cancelled = false;
@@ -610,9 +711,7 @@
                 setAnnouncements(sortedBoard);
                 writeLocal(LOCAL_KEYS.board, sortedBoard);
               }
-            } catch (err) {
-              // 忽略暫時性網路錯誤，維持本地資料顯示
-            }
+            } catch (err) {}
           };
 
           pullFromGoogleSheet();
@@ -677,7 +776,6 @@
           }
         };
 
-        // 背景同步至 Google 試算表
         const postToGoogleSheet = async (payload) => {
           if (!DEFAULT_GOOGLE_SHEET_URL) return false;
           try {
@@ -707,8 +805,9 @@
         };
 
         const addMessage = ({ channel, senderType, senderName, senderTitle, senderId, senderAvatar, text }) => {
+          const nowTs = Date.now();
           const newMsg = {
-            id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            id: 'msg_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
             channel,
             senderType,
             senderName,
@@ -716,12 +815,8 @@
             senderId: senderId || user.uid,
             senderAvatar: senderAvatar || '',
             text,
-            createdAt: Date.now(),
-            timeLabel: new Date().toLocaleTimeString('zh-TW', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            }),
+            createdAt: nowTs,
+            timeLabel: formatDateDot(nowTs),
           };
           const next = [...readLocal(LOCAL_KEYS.messages, []), newMsg];
           writeLocal(LOCAL_KEYS.messages, next);
@@ -729,28 +824,86 @@
           postToGoogleSheet({ action: 'sync_message_item', item: newMsg });
         };
 
-        // 單機版智慧擬真回覆（不需額外金鑰即可測試所有互動）
+        // 呼叫 Gemini API 產生真實 AI 對話回覆（未填金鑰時提示並暫用範本回覆）
         const triggerAiReply = async (roleId, channel, customPromptText = '') => {
           const role = ROLES[roleId];
           if (!role || busyAiLabel) return;
           setBusyAiLabel(role.loadingText);
-          await new Promise((r) => setTimeout(r, 700));
-          addMessage({
-            channel,
-            senderType: 'ai',
-            senderName: role.name,
-            senderTitle: role.title,
-            senderId: role.id,
-            text: role.sampleReply(customPromptText),
-          });
-          setBusyAiLabel(null);
+          try {
+            if (!geminiApiKey.trim()) {
+              await new Promise((r) => setTimeout(r, 400));
+              addMessage({
+                channel,
+                senderType: 'ai',
+                senderName: role.name,
+                senderTitle: role.title,
+                senderId: role.id,
+                text: `${role.sampleReply(customPromptText)}\n\n（💡 提示：目前尚未設定 Gemini API 金鑰，請管理員至「管理後台」填入後即可開啟真實 AI 自由對話！）`,
+              });
+              return;
+            }
+
+            const recentHistory = allMessages
+              .filter((m) => m.channel === channel)
+              .slice(-12);
+
+            const prompt =
+              customPromptText ||
+              (recentHistory.length > 0
+                ? `請根據上方「${channel === 'meeting' ? '聯合會議室' : role.channelName}」中成員們的最新討論，以「${role.name}」的專業角度提出你的見解與具體建議。`
+                : `請向目前線上的慢成花蓮成員們打聲招呼，並簡短介紹你能協助的項目。`);
+
+            const replyText = await callGeminiAPI({
+              apiKey: geminiApiKey,
+              userPrompt: prompt,
+              systemPrompt: role.systemPrompt,
+              conversationHistory: recentHistory,
+            });
+
+            addMessage({
+              channel,
+              senderType: 'ai',
+              senderName: role.name,
+              senderTitle: role.title,
+              senderId: role.id,
+              text: replyText,
+            });
+          } catch (err) {
+            showToast(`${role.name} 連線失敗：${err.message}`);
+          } finally {
+            setBusyAiLabel(null);
+          }
         };
 
         const handleTripleMeeting = async () => {
           if (busyAiLabel) return;
-          await triggerAiReply('chairman', 'meeting', '開場白');
-          await triggerAiReply('secretary', 'meeting', '給我三種看法');
-          await triggerAiReply('editor', 'meeting', '宣傳文案');
+          const recent = allMessages.filter((m) => m.channel === 'meeting').slice(-8);
+          const topicHint =
+            recent.length > 0
+              ? '請針對目前會議室的最新討論議題'
+              : '請針對「慢成花蓮」近期的社區營造與活動規劃';
+
+          await triggerAiReply(
+            'chairman',
+            'meeting',
+            geminiApiKey.trim()
+              ? `${topicHint}，以【巴俗🥸】身分率先發言（約 150 字，強調願景與方向）。`
+              : '開場白'
+          );
+          await triggerAiReply(
+            'secretary',
+            'meeting',
+            geminiApiKey.trim()
+              ? `${topicHint}，以【🐳】身分接續巴俗🥸的建議，補充三種看法或執行方案（約 150 字，條理分明）。`
+              : '給我三種看法'
+          );
+          await triggerAiReply(
+            'editor',
+            'meeting',
+            geminiApiKey.trim()
+              ? `${topicHint}，以【粉專小編】身分接續前兩位的想法，提出社群行銷、文案或視覺亮點（約 150 字，生動活潑）。`
+              : '宣傳文案'
+          );
           showToast('三方會談發言完畢！');
         };
 
@@ -767,36 +920,50 @@
             return;
           }
           setBusyAiLabel('正在彙整會議決議摘要...');
-          await new Promise((r) => setTimeout(r, 500));
-          addMessage({
-            channel: 'meeting',
-            senderType: 'ai',
-            senderName: '會議紀錄摘要',
-            senderTitle: '🐳整理',
-            senderId: 'secretary',
-            text: buildLocalSummary(meetingMsgs),
-          });
-          setBusyAiLabel(null);
-          showToast('會議決議摘要已整理完成！');
+          try {
+            let summaryText = '';
+            if (geminiApiKey.trim()) {
+              const transcript = meetingMsgs
+                .slice(-18)
+                .map((m) => `【${m.senderName}${m.senderTitle ? `(${m.senderTitle})` : ''}】：${m.text}`)
+                .join('\n\n');
+              summaryText = await callGeminiAPI({
+                apiKey: geminiApiKey,
+                userPrompt: `以下是「慢成花蓮聯合會議室」的近期對話紀錄，請整理成一份精簡清楚的【會議決議摘要】：\n\n${transcript}\n\n請輸出：\n### 核心共識\n（2-3 句）\n\n### 下一步行動清單\n（3-5 點，標註建議負責對象）`,
+                systemPrompt: '你是「慢成花蓮」的會議紀錄助理，請用繁體中文（台灣用語）條理分明地整理摘要。',
+              });
+            } else {
+              await new Promise((r) => setTimeout(r, 400));
+              summaryText = buildLocalSummary(meetingMsgs);
+            }
+            addMessage({
+              channel: 'meeting',
+              senderType: 'ai',
+              senderName: '會議紀錄摘要',
+              senderTitle: '🐳整理',
+              senderId: 'secretary',
+              text: summaryText,
+            });
+            showToast('會議決議摘要已整理完成！');
+          } catch (err) {
+            showToast(`整理摘要失敗：${err.message}`);
+          } finally {
+            setBusyAiLabel(null);
+          }
         };
 
         const handleSaveToNote = (content, author = '成員', authorId = 'secretary') => {
           if (!content) return;
+          const nowTs = Date.now();
           const newItem = {
-            id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            id: 'note_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
             content,
             author,
             authorId,
             savedBy: profile?.nickname || '成員',
             done: false,
-            createdAt: Date.now(),
-            timeLabel: new Date().toLocaleString('zh-TW', {
-              month: 'numeric',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            }),
+            createdAt: nowTs,
+            timeLabel: formatDateDot(nowTs),
           };
           const next = [newItem, ...readLocal(LOCAL_KEYS.notes, [])];
           writeLocal(LOCAL_KEYS.notes, next);
@@ -838,7 +1005,12 @@
         const handleSendMessage = async (overrideText = null) => {
           const text = (overrideText !== null ? overrideText : chatInput).trim();
           if (!text || busyAiLabel) return;
-          if (overrideText === null) setChatInput('');
+          if (overrideText === null) {
+            setChatInput('');
+            if (chatInputRef.current) {
+              chatInputRef.current.style.height = 'auto';
+            }
+          }
 
           addMessage({
             channel: activeTab,
@@ -887,18 +1059,26 @@
           }
         };
 
+        const handleSaveGeminiKey = (e) => {
+          e.preventDefault();
+          const trimmed = apiKeyDraft.trim();
+          setGeminiApiKey(trimmed);
+          try {
+            if (trimmed) {
+              localStorage.setItem(LOCAL_KEYS.geminiKey, trimmed);
+            } else {
+              localStorage.removeItem(LOCAL_KEYS.geminiKey);
+            }
+          } catch (err) {}
+          showToast(trimmed ? '已儲存 Gemini API 金鑰，AI 角色已啟用真實對話！' : '已清除 API 金鑰');
+        };
+
         const handleAddAnnouncement = (e) => {
           e.preventDefault();
           const title = newBoardTitle.trim();
           const content = newBoardContent.trim();
           if (!title || !content) return;
-          const timeLabel = new Date().toLocaleString('zh-TW', {
-            month: 'numeric',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          });
+          const timeLabel = formatDateDot(Date.now());
 
           if (editingBoardId) {
             const updates = {
@@ -1003,16 +1183,18 @@
             return;
           }
           const transcript = currentMessages
-            .map((m) => `【${m.senderName}${m.senderTitle ? `·${m.senderTitle}` : ''}】 (${m.timeLabel || ''})\n${m.text}`)
+            .map((m) => `【${m.senderName}${m.senderTitle ? `·${m.senderTitle}` : ''}】 (${formatDateDot(m.timeLabel || m.createdAt)})\n${m.text}`)
             .join('\n\n---\n\n');
           handleCopy(transcript, 'export-channel');
         };
 
         const pendingNotesCount = notes.filter((n) => !n.done).length;
         const activeRole = ROLES[activeTab] || null;
+        const visibleOnline = onlineMembers.slice(0, 3);
+        const extraOnlineCount = Math.max(0, onlineMembers.length - 3);
 
         return (
-          <div className="fixed inset-0 bg-[#FAF7F2] text-[#2C3A35] flex flex-col md:flex-row overflow-hidden font-sans selection:bg-[#2B5B84]/20">
+          <div className="fixed inset-0 bg-[#FAF7F2] text-[#2C3A35] flex flex-col md:flex-row font-sans selection:bg-[#2B5B84]/20 overflow-hidden">
             {/* 成員身分設定 Modal */}
             {showProfileModal && (
               <div className="fixed inset-0 z-50 bg-[#2C3A35]/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1111,6 +1293,60 @@
               </div>
             )}
 
+            {/* 目前在線成員列表 Modal（點選 +X 觸發） */}
+            {showOnlineModal && (
+              <div
+                className="fixed inset-0 z-50 bg-[#2C3A35]/40 backdrop-blur-xs flex items-center justify-center p-4"
+                onClick={() => setShowOnlineModal(false)}
+              >
+                <div
+                  className="bg-[#FAF7F2] border border-[#E5DDD0] rounded-3xl max-w-sm w-full p-5 shadow-2xl max-h-[80vh] flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[#E5DDD0]">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#4A7C59] animate-pulse" />
+                      <h3 className="font-bold text-sm text-[#2C3A35]">
+                        目前在線成員（{onlineMembers.length}）
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setShowOnlineModal(false)}
+                      className="p-1.5 rounded-xl bg-white border border-[#E5DDD0] text-[#554A40]"
+                      aria-label="關閉"
+                    >
+                      <Icons.X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="overflow-y-auto space-y-2 pr-1">
+                    {onlineMembers.map((m) => {
+                      const av = getAvatarById(m.avatarId);
+                      return (
+                        <div
+                          key={m.id}
+                          className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white border border-[#E5DDD0]"
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-full flex items-center justify-center text-lg border border-[#E5DDD0] shrink-0 ${
+                              av ? av.bg : 'bg-[#EBF2F7]'
+                            }`}
+                          >
+                            {av ? av.emoji : (m.nickname || '?').slice(0, 1)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-[#2C3A35] truncate">{m.nickname}</p>
+                            <p className="text-[10px] text-[#7D6E61] truncate">{m.title || '夥伴'}</p>
+                          </div>
+                          <span className="w-2 h-2 rounded-full bg-[#4A7C59] shrink-0" />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* 清空頻道確認 Modal */}
             {confirmClearOpen && (
               <div className="fixed inset-0 z-50 bg-[#2C3A35]/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1140,25 +1376,46 @@
               </div>
             )}
 
-            {/* 手機版頂部導覽列 */}
-            <header className="md:hidden shrink-0 bg-white/95 backdrop-blur-md border-b border-[#E5DDD0] px-4 py-3 flex items-center justify-between z-30">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2B5B84] to-[#4A7C59] flex items-center justify-center text-white shadow-xs">
+            {/* 手機版頂部導覽列（固定於最上方） */}
+            <header className="md:hidden bg-white/95 backdrop-blur-md border-b border-[#E5DDD0] px-4 py-3 flex items-center justify-between shrink-0 z-30">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2B5B84] to-[#4A7C59] flex items-center justify-center text-white shadow-xs shrink-0">
                   <Icons.Waves className="w-5 h-5" />
                 </div>
-                <div>
-                  <h1 className="font-bold text-[15px] text-[#2C3A35]">慢成花蓮 x 慢慢成為花蓮</h1>
-                  <p className="text-[11px] text-[#4A7C59] font-medium flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#4A7C59] inline-block animate-pulse" />
-                    {onlineMembers.length > 0
-                      ? `${onlineMembers.slice(0, 2).map((m) => m.nickname).join('、')}${onlineMembers.length > 2 ? ` 等 ${onlineMembers.length} 人` : ''} 在線上`
-                      : '在線中'}
-                  </p>
+                <div className="min-w-0">
+                  <h1 className="font-bold text-[15px] text-[#2C3A35] truncate">慢成花蓮 x 慢慢成為花蓮</h1>
+                  <div className="text-[11px] text-[#4A7C59] font-medium flex items-center gap-1.5 flex-wrap">
+                    {onlineMembers.length === 0 ? (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#4A7C59] inline-block animate-pulse" />
+                        連線中...
+                      </span>
+                    ) : (
+                      <>
+                        {visibleOnline.map((m) => (
+                          <span key={m.id} className="inline-flex items-center gap-1 shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#4A7C59] inline-block" />
+                            <span>{m.nickname}</span>
+                          </span>
+                        ))}
+                        {extraOnlineCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowOnlineModal(true)}
+                            className="px-1.5 py-0.5 rounded-full bg-[#ECF3EE] border border-[#4A7C59]/30 text-[#4A7C59] text-[10px] font-bold leading-none shrink-0"
+                          >
+                            +{extraOnlineCount}
+                          </button>
+                        )}
+                        <span className="text-[#7D6E61] shrink-0">在線上</span>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
               <button
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[#554A40]"
+                className="p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[#554A40] shrink-0"
                 aria-label="開啟選單"
               >
                 {mobileMenuOpen ? <Icons.X className="w-5 h-5" /> : <Icons.Menu className="w-5 h-5" />}
@@ -1312,7 +1569,7 @@
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-xs truncate">管理後台</p>
-                    <p className="text-[10px] text-[#7D6E61] truncate">更新佈告欄訊息</p>
+                    <p className="text-[10px] text-[#7D6E61] truncate">更新佈告欄與 AI 設定</p>
                   </div>
                 </button>
               </nav>
@@ -1335,11 +1592,12 @@
             </aside>
 
             {/* 右側主內容區 */}
-            <main className="flex-1 flex flex-col min-w-0 min-h-0 w-full max-w-full overflow-hidden app-main-height">
+            <main className="flex-1 flex flex-col min-w-0 min-h-0 w-full max-w-full overflow-hidden">
               {/* 聊天頻道視圖 */}
               {activeTab !== 'notes' && activeTab !== 'board' && activeTab !== 'admin' && (
                 <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
-                  <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-3.5 shrink-0">
+                  {/* 頻道頂部列（固定不捲動） */}
+                  <div className="bg-white/95 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-3.5 shrink-0">
                     <div className="max-w-4xl mx-auto flex items-center justify-between gap-3 flex-wrap">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
@@ -1408,6 +1666,7 @@
                     </div>
                   </div>
 
+                  {/* 中間對話內容區（獨立捲動） */}
                   <div className="flex-1 min-h-0 overflow-y-auto scroll-touch px-4 sm:px-6 py-5">
                     <div className="max-w-4xl mx-auto space-y-4">
                       {currentMessages.length === 0 ? (
@@ -1473,13 +1732,13 @@
                                   )}
                                 </div>
 
-                                <div className={`flex items-center gap-1.5 px-1 ${isMe ? 'flex-row-reverse' : ''}`}>
-                                  <span className="text-[10px] text-[#9A8C7D] leading-none tabular-nums">
-                                    {msg.timeLabel || ''}
+                                <div className={`flex items-center gap-2 px-1 whitespace-nowrap ${isMe ? 'flex-row-reverse' : ''}`}>
+                                  <span className="text-[10px] text-[#9A8C7D] leading-none tabular-nums shrink-0">
+                                    {formatDateDot(msg.timeLabel || msg.createdAt)}
                                   </span>
                                   <button
                                     onClick={() => handleCopy(msg.text, msg.id)}
-                                    className="inline-flex items-center gap-1 text-[10px] text-[#8C7A6B] hover:text-[#2C3A35] px-1.5 py-0.5 rounded-lg hover:bg-[#EFE9DF] transition"
+                                    className="inline-flex items-center gap-1 text-[10px] text-[#8C7A6B] hover:text-[#2C3A35] px-1.5 py-0.5 rounded-lg hover:bg-[#EFE9DF] transition shrink-0"
                                   >
                                     {copiedId === msg.id ? (
                                       <Icons.Check className="w-3 h-3 text-[#4A7C59]" />
@@ -1490,7 +1749,7 @@
                                   </button>
                                   <button
                                     onClick={() => handleSaveToNote(msg.text, msg.senderName, msg.senderId)}
-                                    className="inline-flex items-center gap-1 text-[10px] text-[#8C7A6B] hover:text-[#2C3A35] px-1.5 py-0.5 rounded-lg hover:bg-[#EFE9DF] transition"
+                                    className="inline-flex items-center gap-1 text-[10px] text-[#8C7A6B] hover:text-[#2C3A35] px-1.5 py-0.5 rounded-lg hover:bg-[#EFE9DF] transition shrink-0"
                                   >
                                     <Icons.BookmarkPlus className="w-3 h-3" />
                                     <span>存入記事本</span>
@@ -1513,6 +1772,7 @@
                     </div>
                   </div>
 
+                  {/* 底部輸入列（固定於最下方，支援多行換行） */}
                   <div className="bg-white/95 backdrop-blur-md border-t border-[#E8E0D5] px-4 sm:px-6 py-3 safe-bottom-pad shrink-0">
                     <div className="max-w-4xl mx-auto space-y-2.5">
                       {activeTab === 'meeting' && (
@@ -1576,20 +1836,31 @@
                           e.preventDefault();
                           handleSendMessage();
                         }}
-                        className="flex items-center gap-2"
+                        className="flex items-end gap-2"
                       >
-                        <input
-                          type="text"
+                        <textarea
+                          ref={chatInputRef}
+                          rows={1}
                           value={chatInput}
-                          onChange={(e) => setChatInput(e.target.value)}
+                          onChange={(e) => {
+                            setChatInput(e.target.value);
+                            e.target.style.height = 'auto';
+                            e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px';
+                          }}
+                          onKeyDown={(e) => {
+                            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSendMessage();
+                            }
+                          }}
                           placeholder={
                             activeTab === 'meeting'
-                              ? '輸入訊息與夥伴討論，也可以切換呼叫 @巴俗🥸、@🐳、@粉專小編'
+                              ? '輸入訊息（可換行），也可切換呼叫 @巴俗🥸、@🐳、@粉專小編'
                               : activeTab === 'chat'
-                              ? '分享花蓮的生活大小事、美食或活動情報...'
-                              : `向 ${activeRole?.name || 'AI'} 提問或派工...`
+                              ? '分享花蓮的生活大小事、美食或活動情報（可換行）...'
+                              : `向 ${activeRole?.name || 'AI'} 提問或派工（可換行）...`
                           }
-                          className="flex-1 rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2B5B84]/35"
+                          className="flex-1 rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-2.5 text-sm leading-relaxed resize-none overflow-y-auto max-h-[140px] focus:outline-none focus:ring-2 focus:ring-[#2B5B84]/35"
                         />
                         <button
                           type="submit"
@@ -1620,7 +1891,7 @@
 
                 return (
                   <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
-                    <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
+                    <div className="bg-white/95 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
                       <div className="max-w-4xl mx-auto flex items-center gap-3">
                         <div className="w-10 h-10 rounded-2xl bg-[#D97742] text-white flex items-center justify-center shadow-xs shrink-0">
                           <Icons.Megaphone className="w-5 h-5" />
@@ -1695,9 +1966,9 @@
                               <div className="flex items-center justify-between text-[11px] text-[#9A8C7D] pt-2 border-t border-[#F3EDE3]">
                                 <span>
                                   發布者：{item.authorName || '管理後台'}
-                                  {item.updatedLabel ? `（已於 ${item.updatedLabel} 更新）` : ''}
+                                  {item.updatedLabel ? `（已於 ${formatDateDot(item.updatedLabel)} 更新）` : ''}
                                 </span>
-                                <span>{item.timeLabel || ''}</span>
+                                <span>{formatDateDot(item.timeLabel || item.createdAt)}</span>
                               </div>
                             </div>
                           ))
@@ -1711,7 +1982,7 @@
               {/* 管理後台視圖 */}
               {activeTab === 'admin' && (
                 <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
-                  <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
+                  <div className="bg-white/95 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
                     <div className="max-w-4xl mx-auto flex items-center gap-3">
                       <div className="w-10 h-10 rounded-2xl bg-[#2C3A35] text-white flex items-center justify-center shadow-xs shrink-0">
                         <Icons.ShieldCheck className="w-5 h-5" />
@@ -1733,7 +2004,7 @@
                         </div>
                         <h3 className="font-bold text-base text-[#2C3A35] mb-1">驗證管理員身分</h3>
                         <p className="text-xs text-[#7D6E61] mb-4">
-                          請輸入後台通行密碼以管理佈告欄訊息
+                          請輸入後台通行密碼以管理佈告欄訊息與 AI 設定
                         </p>
                         <form onSubmit={handleUnlockAdmin} className="space-y-3 text-left">
                           <input
@@ -1778,6 +2049,43 @@
                             <p className="text-[11px] text-[#7D6E61]">聊天總訊息</p>
                             <p className="text-2xl font-bold text-[#2C3A35] mt-1">{allMessages.length}</p>
                           </div>
+                        </div>
+
+                        {/* AI 對話設定（Gemini API 金鑰） */}
+                        <div className="bg-white rounded-3xl border border-[#E5DDD0] p-5 shadow-xs space-y-3">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <h3 className="font-bold text-sm text-[#2C3A35] flex items-center gap-2">
+                              <Icons.Sparkles className="w-4 h-4 text-[#2B5B84]" />
+                              AI 對話設定（Gemini API 金鑰）
+                            </h3>
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                geminiApiKey.trim()
+                                  ? 'bg-[#ECF3EE] text-[#4A7C59]'
+                                  : 'bg-[#FBF0EA] text-[#D97742]'
+                              }`}
+                            >
+                              {geminiApiKey.trim() ? '已啟用真實 AI 對話' : '尚未設定（目前為範本模式）'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#7D6E61] leading-relaxed">
+                            填入您的 Google Gemini API 金鑰後，巴俗🥸、🐳、粉專小編就能真正理解對話並自然互動（金鑰僅儲存在此瀏覽器本機，不會上傳至 GitHub）。
+                          </p>
+                          <form onSubmit={handleSaveGeminiKey} className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="password"
+                              value={apiKeyDraft}
+                              onChange={(e) => setApiKeyDraft(e.target.value)}
+                              placeholder="貼上 Gemini API Key（例如 AIzaSy...）"
+                              className="flex-1 rounded-2xl border border-[#DFD6C7] bg-[#FAF7F2] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2B5B84]/35"
+                            />
+                            <button
+                              type="submit"
+                              className="px-4 py-2.5 rounded-2xl bg-[#2B5B84] hover:bg-[#21486A] text-white text-xs font-bold shrink-0 transition"
+                            >
+                              儲存金鑰
+                            </button>
+                          </form>
                         </div>
 
                         <div className="bg-white rounded-3xl border border-[#E5DDD0] p-5 shadow-xs">
@@ -1892,8 +2200,8 @@
                                   </div>
                                   <p className="text-xs text-[#7D6E61] line-clamp-1">{item.content}</p>
                                   <p className="text-[10px] text-[#9A8C7D] mt-1">
-                                    發布時間：{item.timeLabel || '—'}
-                                    {item.updatedLabel ? ` · 更新於 ${item.updatedLabel}` : ''}
+                                    發布時間：{formatDateDot(item.timeLabel || item.createdAt)}
+                                    {item.updatedLabel ? ` · 更新於 ${formatDateDot(item.updatedLabel)}` : ''}
                                   </p>
                                 </div>
 
@@ -1934,7 +2242,7 @@
               {/* 共享記事本視圖 */}
               {activeTab === 'notes' && (
                 <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden">
-                  <div className="bg-white/90 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
+                  <div className="bg-white/95 backdrop-blur-md border-b border-[#E8E0D5] px-4 sm:px-6 py-4 shrink-0">
                     <div className="max-w-4xl mx-auto flex items-center gap-3">
                       <div className="w-10 h-10 rounded-2xl bg-[#8C6D46] text-white flex items-center justify-center shadow-xs shrink-0">
                         <Icons.BookMarked className="w-5 h-5" />
@@ -2004,7 +2312,7 @@
                                         {note.author}
                                       </span>
                                       <span className="text-[11px] text-[#9A8C7D]">
-                                        由 {note.savedBy || '成員'} 儲存 · {note.timeLabel || ''}
+                                        由 {note.savedBy || '成員'} 儲存 · {formatDateDot(note.timeLabel || note.createdAt)}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-1">
