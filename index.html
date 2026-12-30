@@ -468,9 +468,33 @@
       const getAvatarById = (avatarId) =>
         HUALIEN_AVATARS.find((a) => a.id === avatarId) || null;
 
-      // 呼叫 Gemini API 進行真實 AI 對話
+      // 呼叫 Gemini API（優先使用本機自訂金鑰，未填時自動改走 Google Apps Script 共用後端）
       async function callGeminiAPI({ apiKey, userPrompt, systemPrompt, conversationHistory = [] }) {
         const key = (apiKey || '').trim();
+
+        // 無本機金鑰時，直接呼叫 Google Apps Script 後端代為對話（全員共用）
+        if (!key && DEFAULT_GOOGLE_SHEET_URL) {
+          const response = await fetch(DEFAULT_GOOGLE_SHEET_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'ai_chat',
+              userPrompt,
+              systemPrompt,
+              conversationHistory,
+            }),
+          });
+          if (!response.ok) {
+            throw new Error(`後端連線失敗 (${response.status})`);
+          }
+          const data = await response.json();
+          if (!data || !data.ok || !data.text) {
+            throw new Error(data?.error || '後端未回傳有效回覆');
+          }
+          return data.text;
+        }
+
         if (!key) {
           throw new Error('尚未設定 Gemini API 金鑰');
         }
@@ -824,25 +848,12 @@
           postToGoogleSheet({ action: 'sync_message_item', item: newMsg });
         };
 
-        // 呼叫 Gemini API 產生真實 AI 對話回覆（未填金鑰時提示並暫用範本回覆）
+        // 呼叫 Gemini API 產生真實 AI 對話回覆（自動透過共用後端或本機金鑰呼叫；失敗時才退回範本回覆）
         const triggerAiReply = async (roleId, channel, customPromptText = '') => {
           const role = ROLES[roleId];
           if (!role || busyAiLabel) return;
           setBusyAiLabel(role.loadingText);
           try {
-            if (!geminiApiKey.trim()) {
-              await new Promise((r) => setTimeout(r, 400));
-              addMessage({
-                channel,
-                senderType: 'ai',
-                senderName: role.name,
-                senderTitle: role.title,
-                senderId: role.id,
-                text: `${role.sampleReply(customPromptText)}\n\n（💡 提示：目前尚未設定 Gemini API 金鑰，請管理員至「管理後台」填入後即可開啟真實 AI 自由對話！）`,
-              });
-              return;
-            }
-
             const recentHistory = allMessages
               .filter((m) => m.channel === channel)
               .slice(-12);
@@ -869,7 +880,14 @@
               text: replyText,
             });
           } catch (err) {
-            showToast(`${role.name} 連線失敗：${err.message}`);
+            addMessage({
+              channel,
+              senderType: 'ai',
+              senderName: role.name,
+              senderTitle: role.title,
+              senderId: role.id,
+              text: `${role.sampleReply(customPromptText)}\n\n（💡 目前暫以離線範本回覆：${err.message}）`,
+            });
           } finally {
             setBusyAiLabel(null);
           }
@@ -886,23 +904,17 @@
           await triggerAiReply(
             'chairman',
             'meeting',
-            geminiApiKey.trim()
-              ? `${topicHint}，以【巴俗🥸】身分率先發言（約 150 字，強調願景與方向）。`
-              : '開場白'
+            `${topicHint}，以【巴俗🥸】身分率先發言（約 150 字，強調願景與方向）。`
           );
           await triggerAiReply(
             'secretary',
             'meeting',
-            geminiApiKey.trim()
-              ? `${topicHint}，以【🐳】身分接續巴俗🥸的建議，補充三種看法或執行方案（約 150 字，條理分明）。`
-              : '給我三種看法'
+            `${topicHint}，以【🐳】身分接續巴俗🥸的建議，補充三種看法或執行方案（約 150 字，條理分明）。`
           );
           await triggerAiReply(
             'editor',
             'meeting',
-            geminiApiKey.trim()
-              ? `${topicHint}，以【粉專小編】身分接續前兩位的想法，提出社群行銷、文案或視覺亮點（約 150 字，生動活潑）。`
-              : '宣傳文案'
+            `${topicHint}，以【粉專小編】身分接續前兩位的想法，提出社群行銷、文案或視覺亮點（約 150 字，生動活潑）。`
           );
           showToast('三方會談發言完畢！');
         };
@@ -921,21 +933,15 @@
           }
           setBusyAiLabel('正在彙整會議決議摘要...');
           try {
-            let summaryText = '';
-            if (geminiApiKey.trim()) {
-              const transcript = meetingMsgs
-                .slice(-18)
-                .map((m) => `【${m.senderName}${m.senderTitle ? `(${m.senderTitle})` : ''}】：${m.text}`)
-                .join('\n\n');
-              summaryText = await callGeminiAPI({
-                apiKey: geminiApiKey,
-                userPrompt: `以下是「慢成花蓮聯合會議室」的近期對話紀錄，請整理成一份精簡清楚的【會議決議摘要】：\n\n${transcript}\n\n請輸出：\n### 核心共識\n（2-3 句）\n\n### 下一步行動清單\n（3-5 點，標註建議負責對象）`,
-                systemPrompt: '你是「慢成花蓮」的會議紀錄助理，請用繁體中文（台灣用語）條理分明地整理摘要。',
-              });
-            } else {
-              await new Promise((r) => setTimeout(r, 400));
-              summaryText = buildLocalSummary(meetingMsgs);
-            }
+            const transcript = meetingMsgs
+              .slice(-18)
+              .map((m) => `【${m.senderName}${m.senderTitle ? `(${m.senderTitle})` : ''}】：${m.text}`)
+              .join('\n\n');
+            const summaryText = await callGeminiAPI({
+              apiKey: geminiApiKey,
+              userPrompt: `以下是「慢成花蓮聯合會議室」的近期對話紀錄，請整理成一份精簡清楚的【會議決議摘要】：\n\n${transcript}\n\n請輸出：\n### 核心共識\n（2-3 句）\n\n### 下一步行動清單\n（3-5 點，標註建議負責對象）`,
+              systemPrompt: '你是「慢成花蓮」的會議紀錄助理，請用繁體中文（台灣用語）條理分明地整理摘要。',
+            });
             addMessage({
               channel: 'meeting',
               senderType: 'ai',
@@ -946,7 +952,15 @@
             });
             showToast('會議決議摘要已整理完成！');
           } catch (err) {
-            showToast(`整理摘要失敗：${err.message}`);
+            addMessage({
+              channel: 'meeting',
+              senderType: 'ai',
+              senderName: '會議紀錄摘要',
+              senderTitle: '🐳整理',
+              senderId: 'secretary',
+              text: buildLocalSummary(meetingMsgs),
+            });
+            showToast(`暫以簡易摘要彙整（${err.message}）`);
           } finally {
             setBusyAiLabel(null);
           }
@@ -2056,20 +2070,14 @@
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <h3 className="font-bold text-sm text-[#2C3A35] flex items-center gap-2">
                               <Icons.Sparkles className="w-4 h-4 text-[#2B5B84]" />
-                              AI 對話設定（Gemini API 金鑰）
+                              AI 對話設定（Gemini API 金鑰・選填）
                             </h3>
-                            <span
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                                geminiApiKey.trim()
-                                  ? 'bg-[#ECF3EE] text-[#4A7C59]'
-                                  : 'bg-[#FBF0EA] text-[#D97742]'
-                              }`}
-                            >
-                              {geminiApiKey.trim() ? '已啟用真實 AI 對話' : '尚未設定（目前為範本模式）'}
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#ECF3EE] text-[#4A7C59]">
+                              {geminiApiKey.trim() ? '使用本機覆蓋金鑰' : '已啟用共用後端連線'}
                             </span>
                           </div>
                           <p className="text-xs text-[#7D6E61] leading-relaxed">
-                            填入您的 Google Gemini API 金鑰後，巴俗🥸、🐳、粉專小編就能真正理解對話並自然互動（金鑰僅儲存在此瀏覽器本機，不會上傳至 GitHub）。
+                            已改為優先透過 Google Apps Script 共用後端呼叫 Gemini，所有夥伴打開網址即可直接與 AI 對話。若此欄留空即使用後端共用金鑰。
                           </p>
                           <form onSubmit={handleSaveGeminiKey} className="flex flex-col sm:flex-row gap-2">
                             <input
