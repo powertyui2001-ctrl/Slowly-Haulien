@@ -498,7 +498,7 @@
         if (!key) {
           throw new Error('尚未設定 Gemini API 金鑰');
         }
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
 
         const contents = [
           ...conversationHistory.map((msg) => ({
