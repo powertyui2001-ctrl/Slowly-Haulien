@@ -296,15 +296,32 @@
 
       const getOrCreateLocalUid = () => {
         try {
-          let uid = sessionStorage.getItem('slow_hualien_local_uid');
+          let uid = localStorage.getItem('slow_hualien_local_uid');
           if (!uid) {
-            uid = 'local_' + Math.random().toString(36).slice(2, 10);
-            sessionStorage.setItem('slow_hualien_local_uid', uid);
+            uid = 'u_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('slow_hualien_local_uid', uid);
           }
           return uid;
         } catch (err) {
           return 'local_user';
         }
+      };
+
+      // 在線成員去重複（依暱稱保留最新一筆，避免重開分頁或換視窗出現重複名單）
+      const dedupeMembers = (list) => {
+        const now = Date.now();
+        const byKey = new Map();
+        (Array.isArray(list) ? list : []).forEach((m) => {
+          if (!m || !m.nickname) return;
+          const lastActive = Number(m.lastActive) || 0;
+          if (now - lastActive >= 90000) return;
+          const key = String(m.nickname).trim();
+          const prev = byKey.get(key);
+          if (!prev || lastActive >= (Number(prev.lastActive) || 0)) {
+            byKey.set(key, { ...m, id: m.uid || m.id || key, lastActive });
+          }
+        });
+        return Array.from(byKey.values()).sort((a, b) => b.lastActive - a.lastActive);
       };
 
       // 統一格式化日期為 YYYY.MM.DD（自動修正 Google 試算表回傳的長日期字串）
@@ -911,6 +928,12 @@
                 setAnnouncements(sortedBoard);
                 writeLocal(LOCAL_KEYS.board, sortedBoard);
               }
+              if (Array.isArray(data.onlineMembers)) {
+                const localMe = readLocal(LOCAL_KEYS.members, []).filter((m) => m.uid === user.uid);
+                const merged = dedupeMembers([...data.onlineMembers, ...localMe]);
+                setOnlineMembers(merged);
+                writeLocal(LOCAL_KEYS.members, merged);
+              }
             } catch (err) {}
           };
 
@@ -922,27 +945,24 @@
           };
         }, []);
 
-        // 在線狀態心跳
+        // 在線狀態心跳（同步至 Google 試算表，讓不同手機都能互相看到）
         useEffect(() => {
           if (!profile?.nickname) return;
           const updatePresence = () => {
             const now = Date.now();
-            const existing = readLocal(LOCAL_KEYS.members, []).filter(
-              (m) => m.id !== user.uid && now - (m.lastActive || 0) < 90000
-            );
-            const next = [
-              {
-                id: user.uid,
-                uid: user.uid,
-                nickname: profile.nickname,
-                title: profile.title || '夥伴',
-                avatarId: profile.avatarId || HUALIEN_AVATARS[0].id,
-                lastActive: now,
-              },
-              ...existing,
-            ];
+            const me = {
+              id: user.uid,
+              uid: user.uid,
+              nickname: profile.nickname,
+              title: profile.title || '夥伴',
+              avatarId: profile.avatarId || HUALIEN_AVATARS[0].id,
+              lastActive: now,
+            };
+            const existing = readLocal(LOCAL_KEYS.members, []);
+            const next = dedupeMembers([me, ...existing]);
             writeLocal(LOCAL_KEYS.members, next);
             setOnlineMembers(next);
+            postToGoogleSheet({ action: 'heartbeat', member: me });
           };
           updatePresence();
           const interval = setInterval(updatePresence, 20000);
